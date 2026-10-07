@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f97e0">
+<title>Un campo de girasoles para Anita</title>
+
+<style>
+/* =====================================================================
+   TOKENS
+   ===================================================================== */
+:root{
+  --sky-1:#bfe0fb;
+  --sky-2:#7fbaf0;
+  --sky-3:#3f7fcf;
+  --sky-warm:#f6d9a8;
+  --leaf:#4c7a3e;
+  --leaf-d:#33552b;
+  --petal:#f6c945;
+  --petal-d:#e0a62a;
+  --center:#5a3b1e;
+  --blanco:#fffaf0;
+  --ink:#2c3a1f;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:"Avenir Next","Avenir","Segoe UI","Helvetica Neue",system-ui,-apple-system,sans-serif;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{
+  font-family:var(--sans);color:var(--blanco);background:var(--sky-3);
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* =====================================================================
+   LIENZO DEL CAMPO — fijo, cubre toda la ventana; el scroll solo
+   cambia qué tan "adentro" del campo estamos (variable JS)
+   ===================================================================== */
+#field{position:fixed;inset:0;z-index:0;width:100%;height:100%}
+
+/* =====================================================================
+   CAPA DE TEXTO — se desplaza normalmente con el documento
+   ===================================================================== */
+main{position:relative;z-index:2}
+.scene{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:min(12vh,6rem) 6vw;position:relative}
+.scene__inner{width:min(100%,600px);display:grid;justify-items:center;gap:1.1rem}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.82);text-shadow:0 1px 6px rgba(20,40,10,.4)}
+.title{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.3;text-shadow:0 2px 16px rgba(20,40,10,.35)}
+.words .w{display:inline-block;opacity:0;filter:blur(8px);transform:translateY(.35em);
+  transition:opacity 1.5s var(--ease) calc(var(--i)*130ms),filter 1.5s var(--ease) calc(var(--i)*130ms),transform 1.6s var(--ease) calc(var(--i)*130ms)}
+.words.is-in .w{opacity:1;filter:none;transform:none}
+.words.is-out .w{opacity:0;filter:blur(6px);transition-duration:1.1s;transition-delay:0s}
+.ln{display:block;opacity:0;filter:blur(5px);transform:translateY(6px);transition:opacity 1.5s ease,filter 1.5s ease,transform 1.5s ease;
+  font-family:var(--serif);font-style:italic;font-size:clamp(1.1rem,3.6vw,1.35rem);line-height:1.5;text-shadow:0 2px 14px rgba(20,40,10,.3)}
+.ln.is-in{opacity:1;filter:none;transform:none}
+
+/* Botón "Entra" pequeño y elegante */
+.btn{
+  display:inline-flex;align-items:center;gap:.5rem;padding:.7rem 1.7rem;border-radius:999px;
+  font-family:var(--serif);font-style:italic;font-size:1.05rem;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 8px 24px rgba(20,40,10,.2);
+  transition:background .4s,transform .4s var(--ease),opacity 1.6s ease;
+}
+.btn:hover{background:rgba(255,255,255,.26);transform:translateY(-2px)}
+.btn--ghost{background:rgba(20,30,10,.2);border-color:rgba(255,255,255,.3);font-size:.92rem;padding:.6rem 1.2rem}
+
+/* =====================================================================
+   INTRO
+   ===================================================================== */
+#intro{min-height:100svh}
+.intro__stage{min-height:8em;display:grid;place-items:center}
+.intro__enter{opacity:0;transition:opacity 2s ease}
+.intro__enter.is-in{opacity:1}
+
+/* =====================================================================
+   Camino (sección "el camino")
+   ===================================================================== */
+.path{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.4rem .7rem}
+.path span{font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,.55);transition:color .5s,opacity .5s;text-shadow:0 1px 6px rgba(20,40,10,.4)}
+.path span.is-on{color:#fff;opacity:1}
+.path i{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.35)}
+.path__q{margin-top:.4rem;font-family:var(--serif);font-style:italic;font-size:clamp(1.4rem,4.6vw,1.7rem);border-radius:20px;padding:.35rem .8rem;transition:background .4s}
+.path__q:hover{background:rgba(255,255,255,.12)}
+.path__a p{opacity:0;filter:blur(4px);transition:opacity 1s ease,filter 1s ease}
+.path__a p.is-in{opacity:1;filter:none}
+
+/* =====================================================================
+   Carta
+   ===================================================================== */
+.letterCard{
+  width:min(100%,420px);padding:1.6rem 1.5rem;border-radius:22px;text-align:left;
+  background:rgba(255,255,255,.92);color:var(--ink);
+  box-shadow:0 20px 50px rgba(20,30,10,.35);
+  opacity:0;transform:translateY(10px) scale(.97);transition:opacity 1s ease,transform 1s var(--ease);
+}
+.letterCard.is-in{opacity:1;transform:none}
+.letterCard p{font-family:var(--serif);font-style:italic;line-height:1.6;font-size:1.02rem;margin-bottom:.85rem}
+.letterCard p:last-child{margin-bottom:0;text-align:right;color:var(--leaf-d)}
+
+/* =====================================================================
+   Toast de frases (flor tocada)
+   ===================================================================== */
+#toast{
+  position:fixed;left:50%;bottom:max(26px,var(--sab));transform:translateX(-50%) translateY(8px);
+  z-index:30;max-width:min(86vw,26rem);text-align:center;padding:.7rem 1.2rem;border-radius:999px;
+  font-family:var(--serif);font-style:italic;font-size:1.02rem;
+  background:rgba(20,30,10,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  opacity:0;pointer-events:none;transition:opacity .5s ease,transform .5s var(--ease);
+}
+#toast.is-in{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* =====================================================================
+   Botón de viento y sonido
+   ===================================================================== */
+.hud{position:fixed;z-index:30;top:max(12px,var(--sat));right:max(12px,env(safe-area-inset-right));display:flex;gap:.5rem}
+.iconbtn{
+  width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(20,30,10,.28);border:1px solid rgba(255,255,255,.32);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .3s;
+}
+.iconbtn:hover{background:rgba(20,30,10,.42)}
+.iconbtn svg{width:20px;height:20px}
+#soundBtn[aria-pressed="true"] .i-off{display:none}
+#soundBtn[aria-pressed="false"] .i-on{display:none}
+
+.windHint{
+  position:fixed;z-index:30;left:50%;bottom:max(20px,var(--sab));transform:translateX(-50%);
+  display:flex;align-items:center;gap:.5rem;padding:.55rem 1rem;border-radius:999px;
+  background:rgba(20,30,10,.3);border:1px solid rgba(255,255,255,.28);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:.85rem;
+  opacity:0;transition:opacity .8s ease;
+}
+.windHint.is-in{opacity:1}
+.windHint svg{width:16px;height:16px}
+
+/* =====================================================================
+   Sección final / etiqueta de exploración discreta
+   ===================================================================== */
+.explore-note{font-size:.85rem;color:rgba(255,255,255,.75);text-shadow:0 1px 6px rgba(20,40,10,.4)}
+</style>
+</head>
+
+<body>
+
+<canvas id="field" aria-hidden="true"></canvas>
+
+<div id="toast" role="status"></div>
+
+<div class="hud">
+  <button class="iconbtn" id="soundBtn" type="button" aria-pressed="false" aria-label="Activar sonido">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>
+      <g class="i-on" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M16.2 8.6a4.6 4.6 0 0 1 0 6.8"/><path d="M18.9 6a8.4 8.4 0 0 1 0 12"/></g>
+      <g class="i-off" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M17 9.5l4.5 5"/><path d="M21.5 9.5l-4.5 5"/></g>
+    </svg>
+  </button>
+  <button class="iconbtn" id="windBtn" type="button" aria-label="Mueve el campo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3 8h11a3 3 0 1 0-2.6-4.5"/><path d="M3 16h15a3 3 0 1 1-2.6 4.5"/></svg>
+  </button>
+</div>
+
+<main>
+
+  <!-- INTRO -->
+  <section class="scene" id="intro" aria-label="Inicio">
+    <div class="scene__inner">
+      <div class="intro__stage" aria-live="polite"><p class="title words" id="introText"></p></div>
+      <button class="btn intro__enter" id="enterBtn" type="button" hidden>Entra</button>
+    </div>
+  </section>
+
+  <!-- CRECIMIENTO (marcador para el canvas: cuánto ha crecido el campo) -->
+  <section class="scene" id="growing" aria-hidden="true" style="min-height:60vh">
+    <p class="explore-note">Sigue bajando…</p>
+  </section>
+
+  <!-- INDICACIÓN DE EXPLORACIÓN -->
+  <section class="scene" id="explore" aria-labelledby="exploreT">
+    <div class="scene__inner">
+      <p class="eyebrow">En el camino</p>
+      <p class="title" id="exploreT">Hay algunos girasoles que guardan algo.</p>
+      <p class="explore-note">Tócalos al pasar.</p>
+    </div>
+  </section>
+
+  <!-- MOMENTOS (marcador; los girasoles-momento viven en el canvas) -->
+  <section class="scene" id="moments" aria-hidden="true" style="min-height:80vh"></section>
+
+  <!-- LO QUE ME GUSTA (marcador) -->
+  <section class="scene" id="likeszone" aria-hidden="true" style="min-height:80vh"></section>
+
+  <!-- LO QUE FALTA POR DESCUBRIR (marcador) -->
+  <section class="scene" id="wonderzone" aria-hidden="true" style="min-height:80vh"></section>
+
+  <!-- GIRASOL ESPECIAL (marcador) -->
+  <section class="scene" id="specialzone" aria-hidden="true" style="min-height:70vh"></section>
+
+  <!-- CARTA -->
+  <section class="scene" id="letterZone" aria-labelledby="letterT">
+    <div class="scene__inner">
+      <p class="eyebrow">Escondido entre las flores</p>
+      <p class="title" id="letterT">Hay algo que quería dejarte aquí.</p>
+      <button class="btn" id="letterBtn" type="button">Abrir</button>
+      <div class="letterCard" id="letterCard" hidden>
+        <p>Anita, me gusta lo que hemos ido construyendo estos meses.</p>
+        <p>Me gusta compartir contigo, tenerte cerca y seguir conociéndote.</p>
+        <p>No quiero apresurar nada.</p>
+        <p>Solo quiero seguir disfrutando esto y descubrir, poco a poco, hasta dónde puede llegar.</p>
+        <p>Alfredo</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- EL CAMINO -->
+  <section class="scene" id="pathZone" aria-labelledby="pathT">
+    <div class="scene__inner">
+      <p class="eyebrow">El camino</p>
+      <h2 class="sr" id="pathT">Dónde estamos</h2>
+      <div class="path" id="pathSteps"></div>
+      <button type="button" class="path__q" id="pathQ">¿…?</button>
+      <div class="path__a" id="pathA">
+        <p class="ln">Eso todavía lo estamos descubriendo.</p>
+        <p class="ln">Y me gusta que sea así.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOMENTO CENTRAL -->
+  <section class="scene" id="centro" aria-label="Mensaje central">
+    <div class="scene__inner">
+      <p class="ln" id="c1">No sé exactamente hasta dónde nos llevará esto.</p>
+      <p class="ln" id="c2">Pero me gusta el lugar en el que estamos.</p>
+      <p class="ln" id="c3">Y me gusta seguir conociéndote.</p>
+    </div>
+  </section>
+
+  <!-- GRAN CAMPO (marcador de zoom-out) -->
+  <section class="scene" id="vast" aria-hidden="true" style="min-height:70vh"></section>
+
+  <!-- TRANSICIÓN FINAL -->
+  <section class="scene" id="transition" aria-label="Antes del final">
+    <div class="scene__inner">
+      <p class="ln" id="t1">Quizá algunas cosas bonitas simplemente necesitan tiempo.</p>
+      <p class="ln" id="t2">Y mientras tanto…</p>
+      <p class="ln" id="t3" style="font-size:clamp(1.3rem,4.4vw,1.7rem)">Me gusta compartirlas contigo.</p>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section class="scene" id="final" aria-label="Cierre">
+    <div class="scene__inner">
+      <p class="ln title" id="f1">Gracias por ser parte de esto, Anita.</p>
+      <p class="ln" id="f2" style="color:#fff">Con cariño, Alfredo.</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   CONTENIDO
+   ===================================================================== */
+const CONTENT = {
+  intro: ['Hola, Anita…', 'Quería hacerte algo diferente.', 'Así que hice un pequeño lugar para ti.'],
+
+  /* Frases de flores normales (aparecen al tocar cualquier flor "con frase") */
+  likes: [
+    'Me gusta hablar contigo.',
+    'Me gusta tenerte cerca.',
+    'Me gusta cómo nos hemos ido conociendo.',
+    'Me gusta nuestra confianza.',
+    'Me gusta compartir tiempo contigo.',
+    'Todavía quiero conocer mucho de ti.',
+    'Me gusta lo fácil que es estar contigo.',
+    'Y también me gusta lo bonita que eres.'
+  ],
+
+  /* Girasoles de "momentos compartidos" */
+  moments: ['Conversaciones', 'Mensajes', 'Salidas', 'Detalles', 'Confianza', 'Tiempo juntos'],
+  momentPhrase: 'Un pedacito de lo que hemos compartido.',
+
+  /* Preguntas — flores cerradas */
+  wonder: [
+    '¿Qué cosas todavía no conozco de ti?',
+    '¿Qué sueños tienes?',
+    '¿Qué lugares quieres conocer?',
+    '¿Qué cosas te hacen realmente feliz?',
+    '¿Qué cosas todavía quiero descubrir de ti?'
+  ],
+
+  special1: 'Creo que encontraste uno diferente.',
+  special2a: 'Hay cosas que todavía no sabemos exactamente qué serán.',
+  special2b: 'Y creo que está bien.',
+
+  path: ['Conocernos', 'Confianza', 'Compañía', 'Cariño']
+};
+
+/* =====================================================================
+   UTILIDADES
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function setWords(el, text) {
+  el.setAttribute('aria-label', text);
+  el.innerHTML = text.split(' ').map((w, i) => '<span class="w" style="--i:' + i + '">' + w + '</span>').join(' ');
+}
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+let toastTimer = null;
+function showToast(text) {
+  const t = $('#toast');
+  clearTimeout(toastTimer);
+  t.classList.remove('is-in');
+  requestAnimationFrame(() => {
+    t.textContent = text;
+    void t.offsetWidth;
+    t.classList.add('is-in');
+  });
+  toastTimer = setTimeout(() => t.classList.remove('is-in'), 3400);
+}
+
+/* Determinista: variación "aleatoria" reproducible a partir de un índice */
+function hash(i) { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); }
+
+/* =====================================================================
+   SONIDO — pad ambiental + campanitas, Web Audio, sin autoplay
+   ===================================================================== */
+const Sound = (() => {
+  let ctx = null, master = null, bus = null, on = false, timers = [], idx = 0;
+  const CH = [[196, 246.94, 293.66, 369.99], [220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63]];
+  const BELLS = [523.25, 587.33, 659.25, 783.99, 880, 987.77];
+  function build() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    bus = ctx.createGain();
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600;
+    bus.connect(lp); lp.connect(master);
+    return true;
+  }
+  function chord() {
+    if (!on) return;
+    const t = ctx.currentTime, notes = CH[idx++ % CH.length];
+    notes.forEach((f, i) => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.detune.value = i * 1.3;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(.022, t + 3);
+      g.gain.linearRampToValueAtTime(0, t + 9);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + 9.1);
+    });
+    timers.push(setTimeout(chord, 8200));
+  }
+  function bell(f, v = .05) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + .01);
+    g.gain.exponentialRampToValueAtTime(.0001, t + 1.8);
+    o.connect(g); g.connect(bus); o.start(t); o.stop(t + 1.9);
+  }
+  return {
+    get on() { return on; },
+    async enable() {
+      if (!ctx && !build()) return false;
+      try { await ctx.resume(); } catch (e) {}
+      on = true;
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setTargetAtTime(.5, ctx.currentTime, 1.3);
+      idx = 0; chord();
+      return true;
+    },
+    disable() {
+      on = false; timers.forEach(clearTimeout); timers = [];
+      if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0, ctx.currentTime, .5); }
+    },
+    chime(i = 0) { if (on) bell(BELLS[i % BELLS.length], .045); },
+    whoosh() {
+      if (!on || !ctx) return;
+      const t = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      const buf = ctx.createBuffer(1, ctx.sampleRate * .9, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(400, t); bp.frequency.linearRampToValueAtTime(1400, t + .8);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.08, t + .15); g.gain.linearRampToValueAtTime(0, t + .9);
+      src.connect(bp); bp.connect(g); g.connect(bus); src.start(t);
+    },
+    suspendIfHidden(hidden) { if (ctx && on) hidden ? ctx.suspend() : ctx.resume(); }
+  };
+})();
+
+/* =====================================================================
+   CAMPO — un único canvas, girasoles dibujados por función (no DOM),
+   capas con parallax, viento orgánico, interacción táctil/cursor
+   ===================================================================== */
+const Field = (() => {
+  const cv = $('#field'), cx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1, docH = 0;
+  let flowers = [], butterflies = [];
+  let scrollT = 0;          // 0..1 progreso general del documento
+  let mx = 0, my = 0, tmx = 0, tmy = 0; // parallax de cursor (-1..1)
+  let gust = 0;              // 0..1 intensidad de ráfaga activa
+  let gustT = 0;
+  let running = true, raf = 0, last = 0, time = 0;
+  let vignetteDark = 0, vignetteDarkT = 0; // para el girasol especial
+
+  const NORMAL = 'normal', MOMENT = 'moment', WONDER = 'wonder', SPECIAL = 'special';
+
+  /* --- Definición determinista de flores --- */
+  function seedFlowers() {
+    flowers = [];
+    let id = 0;
+    // Fondo: muchas flores pequeñas, capa lejana (progreso 0.05–1)
+    const bgCount = 90;
+    for (let i = 0; i < bgCount; i++) {
+      const h1 = hash(i * 3.1), h2 = hash(i * 7.7 + 1), h3 = hash(i * 2.3 + 5);
+      flowers.push({
+        id: id++, layer: 'bg', kind: NORMAL,
+        gx: h1, gy: 0.58 + h2 * .3,                 // posición relativa horizontal / vertical en su capa
+        appearAt: 0.03 + h3 * .5,                    // progreso del documento en el que "nace"
+        size: 0.22 + h2 * .12,
+        sway: 0.4 + h3 * .5, phase: h1 * 6.28,
+        interactive: false
+      });
+    }
+    // Plano medio: la mayoría de las flores, algunas interactivas (frases)
+    const midCount = 46;
+    let midInteractiveLeft = CONTENT.likes.length;
+    for (let i = 0; i < midCount; i++) {
+      const h1 = hash(i * 5.3 + 11), h2 = hash(i * 9.1 + 3), h3 = hash(i * 4.4 + 8);
+      const interactive = midInteractiveLeft > 0 && h3 > .55;
+      if (interactive) midInteractiveLeft--;
+      flowers.push({
+        id: id++, layer: 'mid', kind: interactive ? NORMAL : NORMAL,
+        gx: h1, gy: 0.42 + h2 * .4,
+        appearAt: 0.08 + h3 * .55,
+        size: 0.42 + h2 * .22,
+        sway: 0.5 + h3 * .5, phase: h2 * 6.28,
+        interactive, phraseIdx: interactive ? (CONTENT.likes.length - 1 - midInteractiveLeft) : -1,
+        touched: false
+      });
+    }
+    // Primer plano: pocas, grandes
+    const fgCount = 10;
+    for (let i = 0; i < fgCount; i++) {
+      const h1 = hash(i * 6.6 + 21), h2 = hash(i * 8.8 + 4);
+      flowers.push({
+        id: id++, layer: 'fg', kind: NORMAL,
+        gx: h1, gy: 0.7 + h2 * .28,
+        appearAt: 0.1 + h1 * .5,
+        size: 0.85 + h2 * .35,
+        sway: 0.3 + h2 * .4, phase: h1 * 6.28,
+        interactive: false
+      });
+    }
+    // Momentos — repartidos a lo largo del recorrido "moments"
+    CONTENT.moments.forEach((label, i) => {
+      const h1 = hash(i * 13.1 + 2), h2 = hash(i * 5.9 + 6);
+      flowers.push({
+        id: id++, layer: 'mid', kind: MOMENT, label,
+        gx: 0.15 + (i / CONTENT.moments.length) * .7 + h1 * .06, gy: 0.5 + h2 * .3,
+        appearAt: 0.22 + (i / CONTENT.moments.length) * .1,
+        size: 0.6, sway: .5, phase: h1 * 6.28, interactive: true, touched: false
+      });
+    });
+    // Preguntas — flores cerradas
+    CONTENT.wonder.forEach((q, i) => {
+      const h1 = hash(i * 17.3 + 9), h2 = hash(i * 3.7 + 14);
+      flowers.push({
+        id: id++, layer: 'mid', kind: WONDER, label: q,
+        gx: 0.12 + (i / CONTENT.wonder.length) * .76 + h1 * .05, gy: 0.46 + h2 * .32,
+        appearAt: 0.42 + (i / CONTENT.wonder.length) * .06,
+        size: 0.5, sway: .35, phase: h2 * 6.28, interactive: true, open: false, touched: false
+      });
+    });
+    // Girasol especial
+    flowers.push({
+      id: id++, layer: 'mid', kind: SPECIAL,
+      gx: .5, gy: .5, appearAt: .55, size: .95, sway: .2, phase: 1.4,
+      interactive: true, touched: false
+    });
+    // Mariposas
+    butterflies = Array.from({ length: 5 }, (_, i) => ({
+      x: hash(i * 4.4) * 1, y: .3 + hash(i * 9.9) * .3, sp: .15 + hash(i * 2.2) * .12,
+      ph: hash(i * 6.6) * 6.28, amp: 20 + hash(i) * 18
+    }));
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    docH = document.documentElement.scrollHeight - H;
+  }
+
+  function updateScroll() {
+    docH = document.documentElement.scrollHeight - H;
+    scrollT = docH > 0 ? clamp(window.scrollY / docH, 0, 1) : 0;
+  }
+
+  /* --- Dibujo --- */
+  function skyColor(t) {
+    // t: 0 (día limpio) -> 1 (final cálido)
+    const stops = [
+      [0, [191, 224, 251]], [.5, [127, 186, 240]], [.85, [63, 127, 207]], [1, [246, 217, 168]]
+    ];
+    // interpolación simple por tramos usando growth global (usamos scrollT)
+    const c1 = [191, 224, 251], c2 = [127, 186, 240];
+    return null;
+  }
+
+  function drawSky() {
+    // degradado dinámico: al inicio muy claro, se profundiza, se calienta al final
+    const warm = clamp((scrollT - 0.86) / 0.14, 0, 1);
+    const deep = clamp((scrollT - 0.15) / 0.6, 0, 1) * (1 - warm * .5);
+    const top = mixRGB([191, 224, 251], [255, 214, 163], warm);
+    const bot = mixRGB(mixRGB([127, 186, 240], [63, 127, 207], deep), [246, 190, 130], warm);
+    const g = cx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, rgb(top));
+    g.addColorStop(1, rgb(bot));
+    cx.fillStyle = g;
+    cx.fillRect(0, 0, W, H);
+
+    // sol / luz cálida sutil
+    const sunA = .18 + warm * .28;
+    const sg = cx.createRadialGradient(W * .78, H * .16, 10, W * .78, H * .16, W * .5);
+    sg.addColorStop(0, 'rgba(255,246,214,' + sunA + ')');
+    sg.addColorStop(1, 'rgba(255,246,214,0)');
+    cx.fillStyle = sg; cx.fillRect(0, 0, W, H);
+
+    if (vignetteDark > 0.002) {
+      cx.fillStyle = 'rgba(10,16,26,' + (vignetteDark * .55) + ')';
+      cx.fillRect(0, 0, W, H);
+    }
+  }
+  function mixRGB(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+  function rgb(c) { return 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')'; }
+
+  function drawClouds() {
+    const n = 3;
+    for (let i = 0; i < n; i++) {
+      const h1 = hash(i * 3.3), h2 = hash(i * 7.1 + 2);
+      const x = ((h1 * 1.6 - 0.3 + time * 0.004 * (0.5 + h2)) % 1.5) * W;
+      const y = H * (.08 + h2 * .18);
+      cx.globalAlpha = .5;
+      cx.fillStyle = '#fff';
+      cloudPuff(x, y, 60 + h1 * 40);
+      cx.globalAlpha = 1;
+    }
+  }
+  function cloudPuff(x, y, s) {
+    cx.beginPath();
+    cx.ellipse(x, y, s, s * .45, 0, 0, 6.283);
+    cx.ellipse(x + s * .55, y + s * .08, s * .7, s * .38, 0, 0, 6.283);
+    cx.ellipse(x - s * .5, y + s * .1, s * .6, s * .32, 0, 0, 6.283);
+    cx.fill();
+  }
+
+  function drawHorizon() {
+    const y = H * .74;
+    const g = cx.createLinearGradient(0, y - 40, 0, H);
+    g.addColorStop(0, 'rgba(76,122,62,.0)');
+    g.addColorStop(1, 'rgba(51,85,43,.65)');
+    cx.fillStyle = g;
+    cx.fillRect(0, y - 40, W, H - (y - 40));
+  }
+
+  function windAngle(f, t) {
+    const base = Math.sin(t * f.sway * .35 + f.phase) * (5 + f.sway * 4);
+    const g = gust * Math.sin(t * 2.2 + f.phase * 1.4) * 14 * f.sway;
+    return base + g;
+  }
+
+  function drawFlower(f, t) {
+    const growth = clamp((scrollT - f.appearAt) / 0.06, 0, 1);
+    if (growth <= 0) return;
+    const layerScale = f.layer === 'bg' ? .55 : f.layer === 'mid' ? 1 : 1.65;
+    const parX = f.layer === 'bg' ? 6 : f.layer === 'mid' ? 14 : 26;
+    const parY = f.layer === 'bg' ? 2 : f.layer === 'mid' ? 4 : 8;
+    const px = f.gx * W + mx * parX * layerScale * .1;
+    const py = f.gy * H + my * parY * layerScale * .1;
+    const s = f.size * Math.min(W, H) * .16 * layerScale * (reduce.matches ? 1 : lerp(.7, 1, growth));
+    const ang = windAngle(f, t);
+    const blur = f.layer === 'bg' ? 1.1 : 0;
+
+    cx.save();
+    cx.globalAlpha = growth * (f.layer === 'bg' ? .82 : 1);
+    if (blur) cx.filter = 'blur(' + blur + 'px)';
+    cx.translate(px, py);
+    cx.rotate((ang * Math.PI) / 180 * (f.kind === WONDER && !f.open ? .2 : 1));
+
+    // tallo
+    cx.strokeStyle = f.layer === 'bg' ? '#3f6a34' : '#365a2c';
+    cx.lineWidth = Math.max(1.4, s * .05);
+    cx.lineCap = 'round';
+    cx.beginPath(); cx.moveTo(0, s * .1); cx.quadraticCurveTo(s * .06, s * .55, 0, s * .95); cx.stroke();
+
+    // hoja
+    cx.fillStyle = f.layer === 'bg' ? '#4a7a3d' : '#3f6a34';
+    cx.beginPath();
+    cx.ellipse(s * .12, s * .5, s * .22, s * .1, .6 + Math.sin(t * .8 + f.phase) * .05, 0, 6.283);
+    cx.fill();
+
+    // flor
+    const petalCount = f.kind === SPECIAL ? 14 : 12;
+    const openAmt = f.kind === WONDER ? (f.open ? 1 : .35) : 1;
+    const petalR = s * .34 * (0.4 + openAmt * .6);
+    const petalColor = f.kind === SPECIAL ? '#ffe9a8' : f.touched ? '#ffe58a' : '#f6c945';
+    cx.fillStyle = petalColor;
+    for (let i = 0; i < petalCount; i++) {
+      const a = (i / petalCount) * Math.PI * 2;
+      cx.save();
+      cx.rotate(a);
+      cx.beginPath();
+      cx.ellipse(0, -s * .22 * (0.5 + openAmt * .5), petalR * .34, petalR, 0, 0, 6.283);
+      cx.fill();
+      cx.restore();
+    }
+    // brillo especial
+    if (f.kind === SPECIAL) {
+      const glow = cx.createRadialGradient(0, 0, 2, 0, 0, s * .8);
+      glow.addColorStop(0, 'rgba(255,240,190,.55)');
+      glow.addColorStop(1, 'rgba(255,240,190,0)');
+      cx.fillStyle = glow;
+      cx.beginPath(); cx.arc(0, 0, s * .8, 0, 6.283); cx.fill();
+    }
+    // centro
+    cx.fillStyle = f.kind === SPECIAL ? '#7a4f22' : '#5a3b1e';
+    cx.beginPath(); cx.arc(0, 0, s * .17, 0, 6.283); cx.fill();
+    cx.restore();
+
+    f._screen = { x: px, y: py, r: s * .42 };
+  }
+
+  function drawButterflies() {
+    if (reduce.matches) return;
+    cx.fillStyle = '#f6c945';
+    butterflies.forEach(b => {
+      if (scrollT < .18) return;
+      const x = ((b.x + time * b.sp * .01) % 1) * W;
+      const y = H * b.y + Math.sin(time * .002 + b.ph) * b.amp;
+      const flap = Math.sin(time * .02 + b.ph) * .5 + .5;
+      cx.save();
+      cx.globalAlpha = .8;
+      cx.translate(x, y);
+      cx.scale(1, .5 + flap * .5);
+      cx.beginPath(); cx.ellipse(-4, 0, 4, 6, 0, 0, 6.283); cx.fill();
+      cx.beginPath(); cx.ellipse(4, 0, 4, 6, 0, 0, 6.283); cx.fill();
+      cx.restore();
+    });
+  }
+
+  function drawGustParticles() {
+    if (gust <= .01 || reduce.matches) return;
+    cx.fillStyle = 'rgba(246,201,69,.8)';
+    const n = 18;
+    for (let i = 0; i < n; i++) {
+      const h1 = hash(i * 3.3 + Math.floor(gustT));
+      const x = ((h1 + gustT * .6) % 1) * W;
+      const y = H * (.35 + hash(i * 7.1) * .5);
+      cx.globalAlpha = gust * .7;
+      cx.beginPath(); cx.arc(x, y, 1.6, 0, 6.283); cx.fill();
+    }
+    cx.globalAlpha = 1;
+  }
+
+  function frame(t) {
+    if (!running) { raf = requestAnimationFrame(frame); return; }
+    const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; time = t;
+    mx += (tmx - mx) * Math.min(1, dt * 2.2);
+    my += (tmy - my) * Math.min(1, dt * 2.2);
+    if (gust > 0) { gustT += dt; gust = Math.max(0, gust - dt * .35); }
+    vignetteDark += (vignetteDarkT - vignetteDark) * Math.min(1, dt * 1.4);
+
+    cx.clearRect(0, 0, W, H);
+    drawSky();
+    drawClouds();
+    drawGustParticles();
+    // orden de dibujo: bg -> mid -> fg (profundidad)
+    const layers = ['bg', 'mid', 'fg'];
+    layers.forEach(L => flowers.filter(f => f.layer === L).forEach(f => drawFlower(f, t / 1000)));
+    drawButterflies();
+    drawHorizon();
+
+    raf = requestAnimationFrame(frame);
+  }
+
+  function hitTest(clientX, clientY) {
+    let best = null, bestD = Infinity;
+    for (const f of flowers) {
+      if (!f.interactive || !f._screen) continue;
+      const dx = clientX - f._screen.x, dy = clientY - f._screen.y;
+      const d = Math.hypot(dx, dy);
+      const r = Math.max(f._screen.r, 26);
+      if (d < r && d < bestD) { best = f; bestD = d; }
+    }
+    return best;
+  }
+
+  return {
+    init() {
+      seedFlowers();
+      resize(); updateScroll();
+      window.addEventListener('resize', () => { resize(); }, { passive: true });
+      window.addEventListener('scroll', () => { updateScroll(); }, { passive: true });
+      window.addEventListener('pointermove', e => {
+        tmx = clamp(e.clientX / W - .5, -.5, .5) * 2;
+        tmy = clamp(e.clientY / H - .5, -.5, .5) * 2;
+      }, { passive: true });
+      cv.addEventListener('pointerdown', e => {
+        const f = hitTest(e.clientX, e.clientY);
+        if (!f) return;
+        handleTouch(f);
+      });
+      raf = requestAnimationFrame(frame);
+    },
+    start() { running = true; last = 0; },
+    stop() { running = false; },
+    gust(strength = 1) { gust = strength; gustT = 0; },
+    darken(on) { vignetteDarkT = on ? 1 : 0; },
+    flowers() { return flowers; }
+  };
+
+  function handleTouch(f) {
+    if (f.kind === NORMAL) {
+      f.touched = true;
+      showToast(CONTENT.likes[f.phraseIdx % CONTENT.likes.length]);
+      Sound.chime(f.phraseIdx);
+    } else if (f.kind === MOMENT) {
+      f.touched = true;
+      showToast(f.label + ' — ' + CONTENT.momentPhrase);
+      Sound.chime(2);
+    } else if (f.kind === WONDER) {
+      f.open = !f.open;
+      f.touched = true;
+      showToast(f.label);
+      Sound.chime(4);
+    } else if (f.kind === SPECIAL) {
+      window.dispatchEvent(new CustomEvent('special-touched'));
+    }
+  }
+})();
+
+/* =====================================================================
+   ESCENAS DE TEXTO (independientes del canvas, activadas por scroll)
+   ===================================================================== */
+async function playIntro() {
+  const el = $('#introText');
+  await wait(900);
+  for (let i = 0; i < CONTENT.intro.length; i++) {
+    const isLast = i === CONTENT.intro.length - 1;
+    setWords(el, CONTENT.intro[i]);
+    el.classList.remove('is-out'); void el.offsetWidth; el.classList.add('is-in');
+    await wait(1400 + CONTENT.intro[i].split(' ').length * 130 + (isLast ? 0 : 2200));
+    if (isLast) break;
+    el.classList.remove('is-in'); el.classList.add('is-out');
+    await wait(1200);
+  }
+  const b = $('#enterBtn'); b.hidden = false; void b.offsetWidth; b.classList.add('is-in');
+}
+function enterField() {
+  $('#growing').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+  const hint = $('#windBtn');
+  setTimeout(() => { const wh = $('#windHint'); }, 0);
+}
+
+function revealOnView(selector, cb, threshold = .4) {
+  const el = $(selector);
+  if (!el) return;
+  let started = false;
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting && !started) { started = true; cb(); }
+  }), { threshold });
+  io.observe(el);
+}
+
+function playLines(ids, gap, startDelay = 400) {
+  ids.forEach((sel, k) => setTimeout(() => $(sel).classList.add('is-in'), startDelay + k * gap));
+}
+
+function buildPath() {
+  const wrap = $('#pathSteps');
+  wrap.innerHTML = CONTENT.path.map((w, i) =>
+    '<span data-i="' + i + '">' + w + '</span>' + (i < CONTENT.path.length - 1 ? '<i aria-hidden="true"></i>' : '')).join('');
+  const words = $$('span', wrap);
+  revealOnView('#pathZone', () => {
+    words.forEach((w, k) => setTimeout(() => w.classList.add('is-on'), 400 + k * 420));
+  }, .5);
+  const q = $('#pathQ'), lines = $$('.ln', $('#pathA'));
+  q.addEventListener('click', () => {
+    q.disabled = true;
+    lines.forEach((l, k) => setTimeout(() => l.classList.add('is-in'), 300 + k * 1300));
+    Sound.chime(5);
+  });
+}
+
+function buildLetter() {
+  const btn = $('#letterBtn'), card = $('#letterCard');
+  btn.addEventListener('click', () => {
+    card.hidden = false;
+    void card.offsetWidth;
+    card.classList.add('is-in');
+    btn.hidden = true;
+    Sound.chime(3);
+  });
+}
+
+function buildSpecial() {
+  window.addEventListener('special-touched', async () => {
+    Field.darken(true);
+    showToast(CONTENT.special1);
+    await wait(2600);
+    showToast(CONTENT.special2a);
+    await wait(2600);
+    showToast(CONTENT.special2b);
+    await wait(2600);
+    Field.darken(false);
+  });
+}
+
+function buildWindButton() {
+  $('#windBtn').addEventListener('click', () => {
+    Field.gust(1);
+    Sound.whoosh();
+  });
+}
+
+function buildCentro() { revealOnView('#centro', () => playLines(['#c1', '#c2', '#c3'], 1500), .5); }
+function buildTransition() { revealOnView('#transition', () => playLines(['#t1', '#t2', '#t3'], 1600), .4); }
+function buildFinal() { revealOnView('#final', () => playLines(['#f1', '#f2'], 1600), .4); }
+
+/* =====================================================================
+   ARRANQUE
+   ===================================================================== */
+function init() {
+  Field.init();
+  buildPath(); buildLetter(); buildSpecial(); buildWindButton();
+  buildCentro(); buildTransition(); buildFinal();
+  playIntro();
+
+  $('#enterBtn').addEventListener('click', enterField);
+
+  const snd = $('#soundBtn');
+  snd.addEventListener('click', async () => {
+    if (Sound.on) {
+      Sound.disable();
+      snd.setAttribute('aria-pressed', 'false'); snd.setAttribute('aria-label', 'Activar sonido');
+    } else {
+      const ok = await Sound.enable();
+      if (ok) { snd.setAttribute('aria-pressed', 'true'); snd.setAttribute('aria-label', 'Desactivar sonido'); }
+      else { snd.disabled = true; snd.title = 'Tu navegador no permite sonido aquí'; }
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    Sound.suspendIfHidden(document.hidden);
+    document.hidden ? Field.stop() : Field.start();
+  });
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+</script>
+</body>
+</html>

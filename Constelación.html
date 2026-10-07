@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1c4a">
+<meta name="color-scheme" content="dark">
+<title>Un pequeño lugar para Anita</title>
+
+<style>
+/* =====================================================================
+   1. BASE Y TOKENS
+   ===================================================================== */
+:root{
+  --noche-0:#050d26;
+  --noche-1:#0b1a44;
+  --noche-2:#14306f;
+  --cielo:#5aa9e6;
+  --celeste:#bfe0fb;
+  --blanco:#fbf6ee;
+  --lavanda:#b7a8ea;
+  --rosa:#f3bccf;
+
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:"Avenir Next","Avenir","Segoe UI","Helvetica Neue",system-ui,-apple-system,sans-serif;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  font-family:var(--sans);
+  color:var(--blanco);
+  background:var(--noche-1);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--celeste);outline-offset:4px;border-radius:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* =====================================================================
+   2. CIELO: capas de fondo, nubes y lienzo de partículas
+   ===================================================================== */
+.sky{
+  position:fixed;inset:0;z-index:0;opacity:0;
+  transition:opacity 3.4s ease;
+  background-size:100% 150%;
+  animation:skyshift 70s ease-in-out infinite alternate;
+}
+.sky--day{background-image:
+  radial-gradient(70% 45% at 18% 0%,rgba(255,246,232,.5),transparent 70%),
+  linear-gradient(180deg,#86c5f7 0%,#4f97e0 36%,#2f66b8 68%,#183a80 100%);}
+.sky--dusk{background-image:
+  radial-gradient(60% 40% at 92% 100%,rgba(183,168,234,.32),transparent 70%),
+  radial-gradient(50% 35% at 6% 96%,rgba(243,188,207,.14),transparent 70%),
+  linear-gradient(180deg,#2e69bb 0%,#1e4794 34%,#142e6b 68%,#0c1e52 100%);}
+.sky--night{background-image:
+  radial-gradient(60% 45% at 50% 40%,rgba(90,169,230,.13),transparent 70%),
+  linear-gradient(180deg,#0b1a44 0%,#081436 55%,#040b22 100%);}
+body[data-sky="day"]  .sky--day{opacity:1}
+body[data-sky="dusk"] .sky--dusk{opacity:1}
+body[data-sky="night"] .sky--night{opacity:1}
+@keyframes skyshift{from{background-position:0 0}to{background-position:0 100%}}
+
+.clouds{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;opacity:.55;transition:opacity 3.4s ease}
+body[data-sky="dusk"]  .clouds{opacity:.2}
+body[data-sky="night"] .clouds{opacity:.07}
+.cloud{
+  position:absolute;width:70vw;height:26vh;filter:blur(26px);
+  background:
+    radial-gradient(38% 58% at 28% 60%,rgba(255,255,255,.8),transparent 70%),
+    radial-gradient(34% 52% at 56% 42%,rgba(255,255,255,.7),transparent 70%),
+    radial-gradient(30% 48% at 78% 62%,rgba(255,255,255,.65),transparent 70%);
+  animation:drift 95s ease-in-out infinite alternate;
+}
+.cloud:nth-child(1){top:8%;left:-10vw}
+.cloud:nth-child(2){top:38%;left:40vw;width:80vw;animation-duration:125s;animation-direction:alternate-reverse}
+.cloud:nth-child(3){top:68%;left:-20vw;animation-duration:110s}
+@keyframes drift{from{transform:translate3d(-6vw,0,0)}to{transform:translate3d(9vw,2vh,0)}}
+
+#sky-canvas{position:fixed;inset:0;z-index:2;width:100%;height:100%;pointer-events:none}
+
+/* =====================================================================
+   3. ESCENAS (intro, cielo principal, final)
+   ===================================================================== */
+.scene{
+  position:fixed;inset:0;z-index:10;overflow:auto;
+  opacity:0;visibility:hidden;
+  transition:opacity 1.6s ease,visibility 0s linear 1.6s;
+}
+.scene.is-active{opacity:1;visibility:visible;transition:opacity 1.6s ease .2s,visibility 0s}
+
+/* Palabras que aparecen una a una */
+.words .w{
+  display:inline-block;opacity:0;filter:blur(10px);transform:translateY(.4em);
+  transition:
+    opacity 1.7s cubic-bezier(.2,.6,.2,1) calc(var(--i) * 150ms),
+    filter 1.7s cubic-bezier(.2,.6,.2,1) calc(var(--i) * 150ms),
+    transform 1.9s cubic-bezier(.2,.6,.2,1) calc(var(--i) * 150ms);
+}
+.words.is-in .w{opacity:1;filter:blur(0);transform:none}
+.words.is-out .w{opacity:0;filter:blur(8px);transform:translateY(-.25em);transition-duration:1.3s,1.3s,1.3s;transition-delay:0s}
+
+/* Botones */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.6rem;
+  padding:.85rem 2rem;border-radius:999px;
+  font-family:var(--serif);font-style:italic;font-size:1.25rem;letter-spacing:.01em;
+  background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.34);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  box-shadow:0 10px 30px rgba(8,20,60,.28),inset 0 1px 0 rgba(255,255,255,.3);
+  transition:background .4s,transform .4s var(--ease),border-color .4s,opacity 1.6s ease;
+}
+.btn:hover{background:rgba(255,255,255,.22);transform:translateY(-2px)}
+.btn--sm{padding:.6rem 1.3rem;font-size:1.05rem}
+.btn--icon{width:46px;height:46px;padding:0}
+.btn--ghost{background:transparent;box-shadow:none;border-color:rgba(255,255,255,.22);font-family:var(--sans);font-style:normal;font-size:.9rem;padding:.55rem 1.1rem;color:var(--celeste);-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* ---------- Intro ---------- */
+#intro{display:grid;place-items:center;padding:6vh 7vw;text-align:center}
+.intro__wrap{display:grid;justify-items:center;gap:clamp(1.6rem,5vh,3rem)}
+.intro__stage{
+  font-size:clamp(1.9rem,6vw,3.5rem);
+  min-height:8.2em;display:grid;place-items:center;
+}
+.intro__text{
+  font-family:var(--serif);font-style:italic;font-weight:400;line-height:1.25;
+  max-width:16em;text-wrap:balance;
+  text-shadow:0 2px 26px rgba(10,30,80,.4);
+}
+.intro__enter{opacity:0;transition:opacity 2s ease,transform .4s var(--ease),background .4s,border-color .4s}
+.intro__enter.is-in{opacity:1}
+.intro__skip{
+  position:absolute;left:50%;transform:translateX(-50%);
+  bottom:max(22px,env(safe-area-inset-bottom));
+  font-size:.85rem;color:rgba(255,255,255,.78);padding:.7rem 1rem;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.3);
+}
+.intro__skip:hover{color:#fff}
+
+/* ---------- Cielo principal ---------- */
+#hub{display:grid;grid-template-rows:auto 1fr auto;padding:max(16px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom))}
+.hub__title{
+  font-family:var(--serif);font-style:italic;font-weight:400;
+  font-size:clamp(1.1rem,3.6vw,1.45rem);text-align:center;padding:10px 54px 0;color:var(--celeste);
+}
+.stage{position:relative;width:min(100%,760px);min-height:440px;margin:0 auto}
+.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.lines path{fill:none;stroke:rgba(214,235,252,.24);stroke-width:1;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+#hub.is-active .lines path{stroke-dashoffset:0;transition:stroke-dashoffset 5s var(--ease) 1.4s}
+
+.node{
+  position:absolute;left:calc(var(--x) * 1%);top:calc(var(--y) * 1%);
+  width:56px;height:56px;transform:translate(-50%,-50%);
+  display:grid;place-items:center;border-radius:50%;
+  opacity:0;transition:opacity 1.8s ease calc(1s + var(--i) * .6s);
+}
+#hub.is-active .node{opacity:1}
+.node__glow{
+  position:absolute;inset:-16px;border-radius:50%;
+  background:radial-gradient(circle,rgba(191,224,251,.55),rgba(191,224,251,0) 68%);
+  animation:breathe 6s ease-in-out infinite alternate;animation-delay:var(--d,0s);
+  transition:background 1.5s ease;
+}
+.node.is-visited .node__glow{background:radial-gradient(circle,rgba(251,226,232,.6),rgba(243,188,207,0) 68%)}
+.node svg{
+  position:relative;width:30px;height:30px;color:var(--blanco);
+  filter:drop-shadow(0 0 8px rgba(214,235,252,.9));
+  transition:transform .55s var(--ease);
+}
+.node:hover svg,.node:focus-visible svg{transform:scale(1.2) rotate(8deg)}
+.node__label{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:max-content;max-width:9.5em;
+  font-family:var(--serif);font-style:italic;
+  font-size:clamp(1.02rem,3.8vw,1.28rem);line-height:1.2;
+  color:var(--blanco);text-shadow:0 1px 14px rgba(5,13,38,.85),0 0 4px rgba(5,13,38,.5);
+}
+.node--r .node__label{left:calc(100% + 6px);text-align:left}
+.node--l .node__label{right:calc(100% + 6px);text-align:right}
+@keyframes breathe{from{transform:scale(.85);opacity:.7}to{transform:scale(1.2);opacity:1}}
+
+.spark{
+  position:absolute;left:calc(var(--x) * 1%);top:calc(var(--y) * 1%);
+  width:48px;height:48px;transform:translate(-50%,-50%);
+  display:grid;place-items:center;border-radius:50%;
+  opacity:0;transition:opacity 2s ease calc(3.4s + var(--i) * .25s);
+}
+#hub.is-active .spark{opacity:1}
+.spark svg{width:22px;height:22px;opacity:.6;animation:twinkle 4.4s ease-in-out infinite;animation-delay:var(--d,0s);transition:transform .5s var(--ease),filter .5s}
+.spark:hover svg,.spark:focus-visible svg{transform:scale(1.3);opacity:1;animation:none}
+.spark.is-found svg{opacity:1;animation:none;filter:drop-shadow(0 0 8px currentColor)}
+.spark--star{color:var(--celeste)}
+.spark--cloud{color:#dbe9fb}
+.spark--heart{color:var(--rosa)}
+.spark--const{color:var(--lavanda)}
+@keyframes twinkle{0%,100%{opacity:.4}50%{opacity:.85}}
+
+.hub__foot{position:relative;min-height:92px;display:grid;place-items:center;padding:8px 6px 0}
+.hint,.note{grid-area:1/1;text-align:center;transition:opacity 1s ease}
+.hint{font-size:.9rem;line-height:1.5;color:rgba(214,235,252,.85);max-width:32ch}
+.note{
+  font-family:var(--serif);font-style:italic;font-size:clamp(1.2rem,4.4vw,1.55rem);line-height:1.35;
+  max-width:24em;opacity:0;padding:.75rem 1.5rem;border-radius:22px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+.hub__foot.has-note .hint{opacity:0}
+.hub__foot.has-note .note{opacity:1}
+
+/* Botón de sonido */
+.sound{
+  position:fixed;z-index:40;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));
+  width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.24);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  transition:background .4s;
+}
+.sound:hover{background:rgba(255,255,255,.2)}
+.sound svg{width:22px;height:22px}
+.sound[aria-pressed="true"] .i-off{display:none}
+.sound[aria-pressed="false"] .i-on{display:none}
+
+/* ---------- Final ---------- */
+#final{display:grid;place-items:center;text-align:center;padding:8vh 8vw}
+.final__wrap{display:grid;justify-items:center;gap:clamp(1.8rem,6vh,3rem)}
+.final__l{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(1.8rem,5.6vw,3rem);line-height:1.25;max-width:17em;text-wrap:balance;min-height:1.25em}
+.final__sig{color:var(--rosa);font-size:clamp(1.4rem,4.4vw,2rem)}
+.final__back{opacity:0;transition:opacity 2.4s ease,transform .4s var(--ease),background .4s}
+.final__back.is-in{opacity:1}
+.shoot{
+  position:fixed;z-index:5;top:16%;left:78%;width:150px;height:2px;border-radius:2px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,.95),rgba(191,224,251,0));
+  opacity:0;transform:rotate(-24deg);
+}
+.shoot.go{animation:shoot 2.6s ease-out forwards}
+@keyframes shoot{
+  0%{opacity:0;transform:rotate(-24deg) translateX(0)}
+  12%{opacity:1}
+  100%{opacity:0;transform:rotate(-24deg) translateX(-480px)}
+}
+
+/* =====================================================================
+   4. PANELES (vidrio esmerilado)
+   ===================================================================== */
+.panel{
+  position:fixed;inset:0;z-index:30;display:grid;place-items:center;
+  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));
+  background:rgba(4,10,32,.4);
+  opacity:0;visibility:hidden;
+  transition:opacity .6s ease,visibility 0s linear .6s;
+}
+.panel.is-open{opacity:1;visibility:visible;transition:opacity .6s ease}
+.panel__card{
+  width:min(100%,660px);max-height:100%;display:flex;flex-direction:column;
+  border-radius:30px;outline:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+  border:1px solid rgba(255,255,255,.2);
+  -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);
+  box-shadow:0 34px 90px rgba(3,10,35,.5),inset 0 1px 0 rgba(255,255,255,.3);
+  transform:translateY(14px) scale(.985);transition:transform .8s var(--ease);
+}
+.panel.is-open .panel__card{transform:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .panel__card{background:rgba(14,32,78,.94)}
+}
+.panel__top{padding:14px 14px 0;flex:none}
+.back{
+  display:inline-flex;align-items:center;gap:.35rem;padding:.55rem 1.05rem .55rem .7rem;border-radius:999px;
+  font-size:.9rem;color:var(--celeste);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+  transition:background .3s;
+}
+.back:hover{background:rgba(255,255,255,.16)}
+.back svg{width:18px;height:18px}
+.panel__scroll{overflow:auto;padding:18px 30px 34px;overscroll-behavior:contain}
+.panel__title{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(1.9rem,6vw,2.5rem);line-height:1.12}
+.panel__lead{margin-top:.7rem;font-size:.95rem;line-height:1.55;color:rgba(191,224,251,.92)}
+.panel__body{margin-top:1.5rem}
+
+/* Aparición línea por línea */
+.ln{display:block;opacity:0;filter:blur(6px);transform:translateY(8px);transition:opacity 1.9s ease,filter 1.9s ease,transform 1.9s ease}
+.ln.is-in{opacity:1;filter:none;transform:none}
+.stanza{margin-bottom:1.6em}
+.prose{font-family:var(--serif);font-style:italic;font-size:clamp(1.25rem,4.4vw,1.55rem);line-height:1.6;max-width:30em}
+.reveal__act{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;margin-top:1.4rem}
+
+/* ---------- Lo que me gusta de ti ---------- */
+.pets{list-style:none;display:grid;gap:.7rem;padding:0}
+.pet{border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);transition:background .5s,border-color .5s}
+.pet.is-open{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26)}
+.pet__btn{width:100%;min-height:58px;display:flex;align-items:center;gap:.9rem;padding:.9rem 1.2rem;text-align:left;font-family:var(--serif);font-style:italic;font-size:1.28rem;line-height:1.25}
+.pet__gl{width:20px;height:20px;flex:none;color:var(--celeste);opacity:.55;transition:opacity .5s,transform .6s var(--ease),color .5s}
+.pet.is-open .pet__gl{opacity:1;color:var(--rosa);transform:rotate(45deg) scale(1.15)}
+.pet__r{display:grid;grid-template-rows:0fr;transition:grid-template-rows .6s var(--ease)}
+.pet.is-open .pet__r{grid-template-rows:1fr}
+.pet__r>div{overflow:hidden}
+.pet__r p{padding:0 1.2rem 1.15rem 3.5rem;line-height:1.65;color:rgba(251,246,238,.92)}
+.pets__end{margin-top:1.4rem;font-family:var(--serif);font-style:italic;font-size:1.3rem;color:var(--celeste);opacity:0;transition:opacity 1.6s ease}
+.pets__end.is-in{opacity:1}
+
+/* ---------- Lo que hemos compartido ---------- */
+.tl{list-style:none;padding:.3rem 0 0 2.2rem;position:relative;display:grid;gap:2.1rem}
+.tl__item{position:relative;opacity:.28;transition:opacity 1.3s ease}
+.tl__item.is-on{opacity:1}
+.tl__item::before{
+  content:"";position:absolute;left:calc(-2.2rem + 6px);top:1.25rem;bottom:calc(-2.1rem - .1rem);width:2px;border-radius:2px;
+  background:linear-gradient(180deg,rgba(191,224,251,.75),rgba(183,168,234,.35));
+}
+.tl__item:last-child::before{display:none}
+.tl__dot{position:absolute;left:-2.2rem;top:.5rem;width:14px;height:14px;border-radius:50%;background:var(--celeste);box-shadow:0 0 14px rgba(191,224,251,.9)}
+.tl__item--open .tl__dot{background:transparent;border:2px solid var(--lavanda);box-shadow:0 0 14px rgba(183,168,234,.7);animation:breathe 4s ease-in-out infinite alternate}
+.tl__item h3{font-family:var(--serif);font-style:italic;font-weight:400;font-size:1.5rem;line-height:1.2}
+.tl__item p{margin-top:.4rem;line-height:1.65;color:rgba(251,246,238,.9);max-width:46ch}
+.tl__item--open p{font-family:var(--serif);font-style:italic;font-size:1.2rem;color:var(--blanco)}
+
+/* ---------- Lo que quiero seguir conociendo ---------- */
+.wonder{min-height:15.5rem;display:grid;align-content:center;gap:1.4rem;padding:1rem 0}
+.wonder__q{font-family:var(--serif);font-style:italic;font-size:clamp(1.7rem,6vw,2.3rem);line-height:1.25;opacity:0;filter:blur(6px);transition:opacity .9s ease,filter .9s ease}
+.wonder__a{line-height:1.6;color:var(--celeste);opacity:0;transition:opacity 1.1s ease}
+.wonder.is-q .wonder__q{opacity:1;filter:none}
+.wonder.is-a .wonder__a{opacity:1}
+.wonder__nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:.8rem}
+.dots{display:flex;gap:.55rem}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.26);transition:background .4s,transform .4s}
+.dots i.is-on{background:var(--celeste);transform:scale(1.35)}
+
+/* ---------- Mensaje secreto ---------- */
+.secret{position:relative}
+.lock{display:grid;justify-items:center;gap:.8rem;padding:1.6rem 0 .6rem;text-align:center;transition:opacity 1.1s ease}
+.lock.is-done{opacity:0}
+.lock__t{font-family:var(--serif);font-style:italic;font-size:1.45rem}
+.lock__s{font-size:.92rem;color:rgba(191,224,251,.88)}
+.orb{position:relative;width:132px;height:132px;margin-bottom:.8rem;border-radius:50%;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.orb::before{content:"";position:absolute;inset:-34px;border-radius:50%;background:radial-gradient(circle,rgba(191,224,251,.42),transparent 66%);animation:breathe 5s ease-in-out infinite alternate;transition:transform 1.8s var(--ease),opacity 1.5s ease}
+.orb .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.orb .ring circle{fill:none;stroke-width:2}
+.orb .ring .bg{stroke:rgba(255,255,255,.18)}
+.orb .ring .fg{stroke:var(--celeste);stroke-linecap:round;stroke-dasharray:339.3;stroke-dashoffset:339.3}
+.orb .star{position:relative;width:54px;height:54px;color:var(--blanco);filter:drop-shadow(0 0 14px rgba(191,224,251,.95));transition:transform .6s var(--ease),opacity 1.4s ease}
+.orb.is-holding .star{transform:scale(1.3)}
+.orb.is-open .star{transform:scale(7);opacity:0;transition:transform 1.8s var(--ease),opacity 1.5s ease}
+.orb.is-open::before{transform:scale(4);opacity:0}
+.letter{opacity:0;transition:opacity 1.4s ease}
+.letter.is-in{opacity:1}
+
+/* =====================================================================
+   5. RESPONSIVE Y ACCESIBILIDAD
+   ===================================================================== */
+@media (max-width:520px){
+  .panel{padding:10px}
+  .panel__scroll{padding:16px 22px 30px}
+  .pet__r p{padding-left:3.3rem}
+}
+@media (max-height:520px){
+  .stage{min-height:420px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+
+<body data-sky="day">
+
+<noscript>
+  <p style="position:relative;z-index:99;padding:2rem;font-family:sans-serif">Este pequeño lugar necesita JavaScript para funcionar. Ábrelo en un navegador con JavaScript activado.</p>
+</noscript>
+
+<!-- Cielo -->
+<div class="sky sky--day" aria-hidden="true"></div>
+<div class="sky sky--dusk" aria-hidden="true"></div>
+<div class="sky sky--night" aria-hidden="true"></div>
+<div class="clouds" aria-hidden="true"><div class="cloud"></div><div class="cloud"></div><div class="cloud"></div></div>
+<canvas id="sky-canvas" aria-hidden="true"></canvas>
+
+<!-- Sonido -->
+<button class="sound" id="soundBtn" type="button" aria-pressed="false" aria-label="Activar sonido" title="Sonido">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>
+    <g class="i-on" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M16.2 8.6a4.6 4.6 0 0 1 0 6.8"/><path d="M18.9 6a8.4 8.4 0 0 1 0 12"/></g>
+    <g class="i-off" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M17 9.5l4.5 5"/><path d="M21.5 9.5l-4.5 5"/></g>
+  </svg>
+</button>
+
+<!-- Escena 1: introducción -->
+<section class="scene is-active" id="intro" aria-label="Introducción">
+  <div class="intro__wrap">
+    <div class="intro__stage" aria-live="polite"><p class="intro__text words" id="introText"></p></div>
+    <button class="btn intro__enter" id="enterBtn" type="button" hidden>Entrar</button>
+  </div>
+  <button class="intro__skip" id="skipBtn" type="button">Saltar introducción</button>
+</section>
+
+<!-- Escena 2: cielo principal -->
+<section class="scene" id="hub" aria-labelledby="hubTitle" inert>
+  <h1 class="hub__title" id="hubTitle" tabindex="-1">Un pequeño lugar para Anita</h1>
+  <div class="stage" id="stage"></div>
+  <div class="hub__foot" id="foot">
+    <p class="hint">Las estrellas grandes abren un rincón. Las pequeñas guardan una frase.</p>
+    <p class="note" id="note" role="status"></p>
+  </div>
+</section>
+
+<!-- Escena 3: final -->
+<section class="scene" id="final" aria-label="Final" inert>
+  <div class="final__wrap" aria-live="polite">
+    <p class="final__l words" id="fin1"></p>
+    <p class="final__l words" id="fin2"></p>
+    <p class="final__l final__sig words" id="fin3"></p>
+    <button class="btn final__back" id="backBtn" type="button" hidden>Volver al cielo</button>
+  </div>
+  <div class="shoot" id="shoot" aria-hidden="true"></div>
+</section>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   CONTENIDO — Todo lo que se lee en la página está aquí.
+   Puedes cambiar cualquier texto sin tocar el resto del código.
+   ===================================================================== */
+const CONTENT = {
+
+  /* Pantalla de entrada (la pausa antes de la última frase es intencional) */
+  intro: [
+    'Hola, Anita…',
+    'Hice este pequeño lugar para ti.',
+    'No porque hoy sea una fecha especial.',
+    'Simplemente porque quería que existiera.'
+  ],
+
+  /* 🌷 Lo que me gusta de ti */
+  likes: [
+    { t: 'Lo fácil que es hablar contigo',
+      d: 'Podemos pasar de un tema a otro sin esfuerzo, sin tener que buscar qué decir. Eso vale muchísimo.' },
+    { t: 'La confianza que fuimos ganando',
+      d: 'No llegó de golpe. Se fue armando de a poco, y por eso se siente real.' },
+    { t: 'Cómo eres, simplemente',
+      d: 'Contigo no siento que tenga que actuar ni impresionar a nadie. Me gusta esa sencillez.' },
+    { t: 'Que contigo no todo sea complicado',
+      d: 'Hay cosas que fluyen solas, y me he dado cuenta de cuánto las valoro.' },
+    { t: 'Tu presencia',
+      d: 'Tenerte cerca hace que un día común se sienta un poco mejor.' },
+    { t: 'Todo lo que todavía no sé de ti',
+      d: 'Cada cosa nueva que descubro me deja con ganas de descubrir otra.' }
+  ],
+  likesEnd: 'Y seguro hay más de lo que sé decir por ahora.',
+
+  /* ☁️ Lo que hemos compartido (sin fechas ni hechos inventados:
+     agrega aquí tus recuerdos reales si quieres hacerlo más personal) */
+  timeline: [
+    { t: 'El comienzo',
+      d: 'Hace unos cuatro meses casi no sabíamos nada del otro. Hoy me gusta todo lo que hemos ido descubriendo.' },
+    { t: 'Las conversaciones',
+      d: 'Empezaron pequeñas y se fueron volviendo largas, fáciles, de esas que uno no quiere cortar.' },
+    { t: 'La confianza',
+      d: 'Llegó sin que la buscáramos, poco a poco y sin hacer ruido.' },
+    { t: 'Los momentos',
+      d: 'Las salidas, los ratos juntos, las cosas pequeñas que hicieron que un día cualquiera se sintiera distinto.' },
+    { t: 'Hoy',
+      d: 'Seguimos conociéndonos, y me gusta el lugar en el que estamos.' }
+  ],
+  timelineOpen: {
+    t: 'Lo que sigue',
+    d: 'No sé exactamente hasta dónde nos llevará esto, pero me gusta seguir conociéndote.'
+  },
+
+  /* 💙 Lo que siento cuando estoy contigo (cada grupo es una estrofa) */
+  feel: [
+    ['Contigo el tiempo pasa distinto:', 'más despacio, más liviano.'],
+    ['Hay una tranquilidad que no fui a buscar', 'y que llegó igual.'],
+    ['Puedo decir lo que pienso sin medirlo tanto,', 'y esa es una forma de confianza.'],
+    ['Me alegra cuando hablamos.', 'Me alegra todavía más cuando estás cerca.'],
+    ['Y hay un cariño, simple y sincero,', 'que crece sin que yo tenga que forzarlo.']
+  ],
+
+  /* ✨ Lo que quiero seguir conociendo de ti */
+  wonder: [
+    { q: '¿Qué te hace reír tanto que se te olvida todo lo demás?',
+      a: 'Quiero estar cerca la próxima vez que pase.' },
+    { q: '¿Qué sueñas con hacer algún día, aunque suene lejano?',
+      a: 'Me gustaría escucharlo completo, sin apuro.' },
+    { q: '¿Cómo se ve un día perfecto para ti?',
+      a: 'Con todos los detalles, incluso los pequeños.' },
+    { q: '¿Qué te da paz cuando el mundo se pone ruidoso?',
+      a: 'Quiero saber qué lugares, canciones o personas.' },
+    { q: '¿Qué cosas te importan de verdad, aunque casi no las digas?',
+      a: 'Prefiero conocerte a fondo que conocerte rápido.' },
+    { q: '¿Cómo ves la vida cuando nadie te está mirando?',
+      a: 'Esa versión de ti también me interesa.' }
+  ],
+
+  /* 🌙 Un mensaje solo para ti (la carta; cada grupo es una estrofa) */
+  letter: [
+    ['Anita,', 'llevamos unos meses conociéndonos', 'y creo que lo bonito está precisamente en eso:', 'todavía tenemos muchísimo por descubrir del otro.'],
+    ['Me gusta cómo, poco a poco, hemos ganado confianza,', 'cómo podemos compartir momentos', 'y cómo tu presencia se ha convertido en algo que disfruto mucho.'],
+    ['No quiero apresurar nada', 'ni ponerle nombres a cada cosa.'],
+    ['Solo quiero seguir conociéndote,', 'seguir compartiendo contigo', 'y ver qué bonito puede crecer de todo esto.']
+  ],
+
+  /* Pantalla final */
+  final: ['Gracias por llegar hasta aquí.', 'Y gracias por ser tú, Anita.', 'Con cariño, Alfredo.']
+};
+
+/* Estrellas grandes del menú (x, y en % dentro del cielo) */
+const NODES = [
+  { id: 'likes',  t: 'Lo que me gusta de ti',                    x: 24, y: 16, side: 'r', glyph: 'star', d: '0s'    },
+  { id: 'shared', t: 'Lo que hemos compartido',                  x: 74, y: 33, side: 'l', glyph: 'star', d: '-1.5s' },
+  { id: 'feel',   t: 'Lo que siento cuando estoy contigo',       x: 26, y: 51, side: 'r', glyph: 'star', d: '-3s'   },
+  { id: 'wonder', t: 'Lo que quiero seguir conociendo de ti',    x: 72, y: 69, side: 'l', glyph: 'star', d: '-4.5s' },
+  { id: 'secret', t: 'Un mensaje solo para ti',                  x: 56, y: 88, side: 'l', glyph: 'moon', d: '-2s'   }
+];
+
+/* Destellos pequeños: cada uno guarda una frase */
+const SPARKS = [
+  { k: 'star',  x: 8,  y: 30, d: '0s',    label: 'Estrella pequeña',        text: 'Me gusta cuando simplemente podemos hablar de cualquier cosa.' },
+  { k: 'cloud', x: 88, y: 14, d: '-1s',   label: 'Nube pequeña',            text: 'Me gusta que contigo no todo tenga que ser complicado.' },
+  { k: 'const', x: 10, y: 74, d: '-2s',   label: 'Constelación pequeña',    text: 'Me gusta seguir descubriendo quién eres.' },
+  { k: 'star',  x: 58, y: 5,  d: '-3s',   label: 'Estrella pequeña',        text: 'Me gusta la confianza que poco a poco hemos ido construyendo.' },
+  { k: 'star',  x: 88, y: 86, d: '-.5s',  label: 'Estrella pequeña',        text: 'Me gusta que no haya prisa en esto.' },
+  { k: 'heart', x: 90, y: 58, d: '-2.5s', label: 'Corazón pequeño',         text: 'Y sí… también me gusta mucho tenerte cerca.' }
+];
+
+/* =====================================================================
+   UTILIDADES
+   ===================================================================== */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+/* Cronología cancelable: las esperas pendientes mueren al llamar kill() */
+function makeTimeline() {
+  let ids = [], dead = false;
+  return {
+    wait: ms => new Promise(res => { if (!dead) ids.push(setTimeout(res, ms)); }),
+    kill() { dead = true; ids.forEach(clearTimeout); ids = []; }
+  };
+}
+
+/* Persistencia opcional (progreso de exploración) */
+const KEY = 'anita-lugar-v1';
+const state = { explored: new Set(), phrases: new Set(), unlocked: false, letterRead: false };
+(function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)) || {};
+    (s.explored || []).forEach(x => state.explored.add(x));
+    (s.phrases || []).forEach(x => state.phrases.add(x));
+    state.unlocked = !!s.unlocked;
+    state.letterRead = !!s.letterRead;
+  } catch (e) { /* sin almacenamiento: no pasa nada */ }
+})();
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      explored: [...state.explored], phrases: [...state.phrases],
+      unlocked: state.unlocked, letterRead: state.letterRead
+    }));
+  } catch (e) { /* ignorar */ }
+}
+
+/* Íconos SVG */
+const GLYPH = {
+  star:  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.5c.9 5.7 4.8 9.6 10.5 10.5-5.7.9-9.6 4.8-10.5 10.5C11.1 16.8 7.2 12.9 1.5 12 7.2 11.1 11.1 7.2 12 1.5z"/></svg>',
+  moon:  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 19a4.5 4.5 0 0 1-.6-8.96A6.5 6.5 0 0 1 18.9 9.6 4.7 4.7 0 0 1 18 19z"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
+  const: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity=".75"><path d="M4 17l6-10 7 5 4-8"/></g><g fill="currentColor"><circle cx="4" cy="17" r="2"/><circle cx="10" cy="7" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="21" cy="4" r="2"/></g></svg>'
+};
+const CHEVRON_L = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* =====================================================================
+   CIELO: estrellas, partículas luminosas y destellos (canvas)
+   ===================================================================== */
+const Sky = (() => {
+  const cv = $('#sky-canvas'), cx = cv.getContext('2d');
+  const PAL = ['255,250,240', '191,224,251', '191,224,251', '183,168,234', '243,188,207'];
+  let W = 0, H = 0, parts = [], stars = [], sparks = [];
+  let vis = .2, visT = .2, px = 0, py = 0, tx = 0, ty = 0, last = 0;
+  const motion = () => (reduce.matches ? 0 : 1);
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const area = W * H;
+    const np = Math.round(Math.min(110, Math.max(36, area / 15000)));
+    const ns = Math.round(Math.min(170, Math.max(60, area / 9500)));
+    parts = Array.from({ length: np }, () => ({
+      x: rnd(0, W), y: rnd(0, H), z: Math.random(), r: rnd(.7, 2.1),
+      ph: rnd(0, 6.28), sp: rnd(.4, 1.1), c: PAL[(Math.random() * PAL.length) | 0]
+    }));
+    stars = Array.from({ length: ns }, () => ({
+      x: rnd(0, W), y: rnd(0, H * .95), r: rnd(.35, 1.25),
+      ph: rnd(0, 6.28), sp: rnd(.5, 1.7), big: Math.random() < .09
+    }));
+  }
+
+  function frame(t) {
+    const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+    const m = motion(), time = t / 1000;
+    vis += (visT - vis) * Math.min(1, dt * .9);
+    px += (tx - px) * Math.min(1, dt * 2.2);
+    py += (ty - py) * Math.min(1, dt * 2.2);
+    cx.clearRect(0, 0, W, H);
+
+    /* estrellas */
+    for (const s of stars) {
+      const tw = m ? (.55 + .45 * Math.sin(time * s.sp + s.ph)) : .8;
+      const a = vis * (.25 + .75 * tw) * (s.big ? 1 : .85);
+      if (a < .02) continue;
+      const x = s.x + px * 6 * m, y = s.y + py * 6 * m;
+      cx.globalAlpha = a; cx.fillStyle = '#eaf4ff';
+      cx.beginPath(); cx.arc(x, y, s.r, 0, 6.283); cx.fill();
+      if (s.big) {
+        const L = s.r * 5 + 2 * tw;
+        cx.strokeStyle = 'rgba(234,244,255,.7)'; cx.lineWidth = .6;
+        cx.beginPath(); cx.moveTo(x - L, y); cx.lineTo(x + L, y); cx.moveTo(x, y - L); cx.lineTo(x, y + L); cx.stroke();
+      }
+    }
+
+    /* partículas luminosas */
+    for (const p of parts) {
+      p.x += (4 + p.z * 9) * dt * m;
+      p.y -= (5 + p.z * 13) * dt * m;
+      if (p.y < -10) { p.y = H + 10; p.x = rnd(0, W); }
+      if (p.x > W + 10) p.x = -10;
+      const tw = .5 + .5 * Math.sin(time * p.sp + p.ph);
+      const a = (.25 + .55 * tw) * (.5 + .5 * p.z);
+      const x = p.x + px * (10 + p.z * 26) * m, y = p.y + py * (10 + p.z * 26) * m;
+      cx.fillStyle = 'rgb(' + p.c + ')';
+      cx.globalAlpha = a * .28; cx.beginPath(); cx.arc(x, y, p.r * 3.2, 0, 6.283); cx.fill();
+      cx.globalAlpha = a;       cx.beginPath(); cx.arc(x, y, p.r, 0, 6.283); cx.fill();
+    }
+
+    /* destellos al tocar */
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.life -= dt;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      s.vx *= .985; s.vy = s.vy * .985 + 22 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      const k = s.life / s.max;
+      cx.globalAlpha = k * k; cx.fillStyle = 'rgb(' + s.c + ')';
+      cx.beginPath(); cx.arc(s.x, s.y, s.r * (.4 + .6 * k), 0, 6.283); cx.fill();
+    }
+    cx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+
+  return {
+    init() {
+      resize();
+      window.addEventListener('pointermove', e => { tx = e.clientX / W - .5; ty = e.clientY / H - .5; }, { passive: true });
+      requestAnimationFrame(frame);
+    },
+    resize,
+    setVis(v) { visT = v; },
+    burst(x, y, n = 16, speed = 90) {
+      if (reduce.matches) return;
+      for (let i = 0; i < n; i++) {
+        const a = rnd(0, 6.283), v = rnd(speed * .3, speed);
+        const life = rnd(.9, 1.8);
+        sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 14, life, max: life, r: rnd(1, 2.6), c: PAL[(Math.random() * PAL.length) | 0] });
+      }
+    }
+  };
+})();
+
+const SKY_VIS = { day: .18, dusk: .85, night: 1 };
+function setSky(name) {
+  document.body.dataset.sky = name;
+  Sky.setVis(SKY_VIS[name]);
+}
+
+/* =====================================================================
+   SONIDO: pad ambiental y campanitas generados con Web Audio
+   (no usa archivos ni internet)
+   ===================================================================== */
+const Sound = (() => {
+  let ctx = null, master = null, bus = null, on = false, timers = [], padIdx = 0;
+  const CH = [
+    [174.61, 220.00, 261.63, 329.63],   /* Fmaj7 */
+    [220.00, 261.63, 329.63, 392.00],   /* Am7   */
+    [146.83, 220.00, 261.63, 329.63],   /* Dm9   */
+    [130.81, 196.00, 293.66, 329.63]    /* Cadd9 */
+  ];
+  const BELLS = [698.46, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+
+  function build() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    bus = ctx.createGain();
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500;
+    bus.connect(lp); lp.connect(master);
+    const dl = ctx.createDelay(1.5); dl.delayTime.value = .46;
+    const fb = ctx.createGain(); fb.gain.value = .36;
+    const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 1800;
+    const wet = ctx.createGain(); wet.gain.value = .55;
+    lp.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(wet); wet.connect(master);
+    return true;
+  }
+  function chord() {
+    if (!on) return;
+    const t = ctx.currentTime, notes = CH[padIdx++ % CH.length];
+    notes.forEach((f, i) => [-4, 4].forEach(det => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.detune.value = det + i * 1.3;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(.026, t + 3.4);
+      g.gain.linearRampToValueAtTime(.02, t + 6);
+      g.gain.linearRampToValueAtTime(0, t + 10.5);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + 10.6);
+    }));
+    timers.push(setTimeout(chord, 9000));
+  }
+  function bell(f, v = .05, when = 0) {
+    if (!ctx) return;
+    const t = ctx.currentTime + when;
+    [[1, 1], [2.01, .28], [3.02, .1]].forEach(([m, a]) => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * m;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(v * a, t + .012);
+      g.gain.exponentialRampToValueAtTime(.0001, t + 2.6 / m);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + 2.8);
+    });
+  }
+  function sparkle() {
+    if (!on) return;
+    bell(BELLS[(Math.random() * BELLS.length) | 0], .028 + Math.random() * .02);
+    timers.push(setTimeout(sparkle, 4200 + Math.random() * 5200));
+  }
+
+  return {
+    get on() { return on; },
+    async enable() {
+      if (!ctx && !build()) return false;
+      try { await ctx.resume(); } catch (e) { /* ignorar */ }
+      on = true;
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setTargetAtTime(.6, ctx.currentTime, 1.4);
+      padIdx = 0; chord();
+      timers.push(setTimeout(sparkle, 2500));
+      return true;
+    },
+    disable() {
+      on = false; timers.forEach(clearTimeout); timers = [];
+      if (ctx) {
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.setTargetAtTime(0, ctx.currentTime, .5);
+        setTimeout(() => { if (!on && ctx) ctx.suspend(); }, 2500);
+      }
+    },
+    chime(i = 0) { if (on) bell(BELLS[i % BELLS.length], .06); },
+    arp() { if (on) [0, 2, 3, 4, 5].forEach((n, k) => bell(BELLS[n], .055, k * .2)); },
+    rise() {
+      if (!on || !ctx) return () => {};
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(196, t); o.frequency.exponentialRampToValueAtTime(392, t + 2.4);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.03, t + .6);
+      o.connect(g); g.connect(bus); o.start(t);
+      return () => {
+        const n = ctx.currentTime;
+        g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, .12);
+        o.stop(n + .6);
+      };
+    },
+    suspendIfHidden(hidden) {
+      if (!ctx || !on) return;
+      if (hidden) ctx.suspend(); else ctx.resume();
+    }
+  };
+})();
+
+/* =====================================================================
+   TEXTO ANIMADO PALABRA POR PALABRA
+   ===================================================================== */
+function setWords(el, text) {
+  el.setAttribute('aria-label', text);
+  el.innerHTML = text.split(' ').map((w, i) => '<span class="w" style="--i:' + i + '">' + w + '</span>').join(' ');
+}
+async function say(tl, el, text, { hold = 2600, keep = false } = {}) {
+  el.classList.remove('is-in', 'is-out');
+  setWords(el, text);
+  void el.offsetWidth;
+  el.classList.add('is-in');
+  await tl.wait(1700 + text.split(' ').length * 150 + hold);
+  if (keep) return;
+  el.classList.remove('is-in'); el.classList.add('is-out');
+  await tl.wait(1500);
+}
+
+/* =====================================================================
+   ESCENAS
+   ===================================================================== */
+const SCENE_SKY = { intro: 'day', hub: 'dusk', final: 'night' };
+function showScene(name) {
+  ['intro', 'hub', 'final'].forEach(n => {
+    const el = $('#' + n), active = n === name;
+    el.classList.toggle('is-active', active);
+    el.inert = !active;
+  });
+  setSky(SCENE_SKY[name]);
+}
+
+/* ---------- Introducción ---------- */
+let introTL = makeTimeline();
+async function playIntro() {
+  const el = $('#introText'), tl = introTL, C = CONTENT.intro;
+  await tl.wait(1400);
+  await say(tl, el, C[0], { hold: 2400 });
+  await say(tl, el, C[1], { hold: 3000 });
+  await say(tl, el, C[2], { hold: 2600 });
+  await tl.wait(1800);                                   /* pausa */
+  await say(tl, el, C[3], { hold: 2200, keep: true });
+  await tl.wait(1200);
+  $('#skipBtn').hidden = true;
+  const b = $('#enterBtn'); b.hidden = false;
+  void b.offsetWidth; b.classList.add('is-in'); b.focus({ preventScroll: true });
+}
+function enterHub() {
+  introTL.kill();
+  showScene('hub');
+  $('#hubTitle').focus({ preventScroll: true });
+  drawLines();
+}
+
+/* ---------- Cielo principal ---------- */
+function drawLines() {
+  const st = $('#stage'), w = st.clientWidth, h = st.clientHeight;
+  if (!w || !h) return;
+  const svg = $('.lines', st);
+  svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  const p = NODES.map(n => [n.x * w / 100, n.y * h / 100]);
+  let d = 'M' + p[0][0] + ' ' + p[0][1];
+  for (let i = 0; i < p.length - 1; i++) {
+    const p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+    d += ' C' + (p1[0] + (p2[0] - p0[0]) / 6) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6) +
+         ' ' + (p2[0] - (p3[0] - p1[0]) / 6) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6) +
+         ' ' + p2[0] + ' ' + p2[1];
+  }
+  $('path', svg).setAttribute('d', d);
+}
+
+function buildHub() {
+  const st = $('#stage');
+  st.insertAdjacentHTML('beforeend', '<svg class="lines" aria-hidden="true" focusable="false"><path pathLength="1"/></svg>');
+  NODES.forEach((n, i) => {
+    st.insertAdjacentHTML('beforeend',
+      '<button type="button" class="node node--' + n.side + '" data-panel="' + n.id + '" style="--x:' + n.x + ';--y:' + n.y + ';--d:' + n.d + ';--i:' + i + '">' +
+        '<span class="node__glow" aria-hidden="true"></span>' + GLYPH[n.glyph] +
+        '<span class="node__label">' + n.t + '</span>' +
+        '<span class="sr" data-seen hidden>, ya visitado</span>' +
+      '</button>');
+  });
+  SPARKS.forEach((s, i) => {
+    st.insertAdjacentHTML('beforeend',
+      '<button type="button" class="spark spark--' + s.k + (state.phrases.has(i) ? ' is-found' : '') + '" data-phrase="' + i + '" ' +
+      'style="--x:' + s.x + ';--y:' + s.y + ';--d:' + s.d + ';--i:' + i + '" aria-label="' + s.label + ': guarda una frase">' +
+      GLYPH[s.k] + '</button>');
+  });
+  updateHub();
+}
+function updateHub() {
+  $$('.node').forEach(n => {
+    const seen = state.explored.has(n.dataset.panel);
+    n.classList.toggle('is-visited', seen);
+    $('[data-seen]', n).hidden = !seen;
+  });
+}
+
+let noteTimer = null;
+function showPhrase(i, btn) {
+  state.phrases.add(i); save();
+  btn.classList.add('is-found');
+  const foot = $('#foot'), note = $('#note');
+  clearTimeout(noteTimer);
+  foot.classList.remove('has-note');
+  setTimeout(() => { note.textContent = SPARKS[i].text; foot.classList.add('has-note'); }, 260);
+  noteTimer = setTimeout(() => foot.classList.remove('has-note'), 9500);
+  const r = btn.getBoundingClientRect();
+  Sky.burst(r.left + r.width / 2, r.top + r.height / 2, 14, 70);
+  Sound.chime(i);
+}
+
+/* =====================================================================
+   PANELES
+   ===================================================================== */
+const panels = {}, ctl = {};
+let current = null, lastTrigger = null;
+
+/* Revela líneas una por una; devuelve controles para saltar/cancelar */
+function makeReveal(root, { gap = 1900, stanzaGap = 1400, onDone } = {}) {
+  const lines = $$('[data-line]', root);
+  let i = 0, timer = null, finished = false;
+  function done() { if (finished) return; finished = true; onDone && onDone(); }
+  function next() {
+    const el = lines[i];
+    if (!el) { done(); return; }
+    el.classList.add('is-in');
+    if (!reduce.matches) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    i++;
+    timer = setTimeout(next, gap + (el.dataset.end ? stanzaGap : 0));
+  }
+  return {
+    start() { finished = false; i = 0; lines.forEach(l => l.classList.remove('is-in')); clearTimeout(timer); timer = setTimeout(next, 700); },
+    showAll() { clearTimeout(timer); lines.forEach(l => l.classList.add('is-in')); done(); },
+    cancel() { clearTimeout(timer); },
+    get finished() { return finished; }
+  };
+}
+function stanzasHTML(groups) {
+  return groups.map(g => '<p class="stanza">' + g.map((l, j) =>
+    '<span class="ln" data-line' + (j === g.length - 1 ? ' data-end="1"' : '') + '>' + l + '</span>').join('') + '</p>').join('');
+}
+
+/* ---- 🌷 Lo que me gusta de ti ---- */
+function buildLikes(body) {
+  body.innerHTML =
+    '<ul class="pets">' + CONTENT.likes.map((it, i) =>
+      '<li class="pet"><button type="button" class="pet__btn" id="pet-b-' + i + '" aria-expanded="false" aria-controls="pet-' + i + '">' +
+      '<span class="pet__gl" aria-hidden="true">' + GLYPH.star + '</span><span>' + it.t + '</span></button>' +
+      '<div class="pet__r" id="pet-' + i + '" role="region" aria-labelledby="pet-b-' + i + '"><div><p>' + it.d + '</p></div></div></li>').join('') +
+    '</ul><p class="pets__end">' + CONTENT.likesEnd + '</p>';
+  const end = $('.pets__end', body);
+  body.addEventListener('click', e => {
+    const b = e.target.closest('.pet__btn'); if (!b) return;
+    const li = b.parentElement, open = !li.classList.contains('is-open');
+    li.classList.toggle('is-open', open);
+    b.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const r = b.getBoundingClientRect();
+      Sky.burst(r.left + 30, r.top + r.height / 2, 8, 50);
+      Sound.chime($$('.pet', body).indexOf(li));
+    }
+    end.classList.toggle('is-in', $$('.pet.is-open', body).length === CONTENT.likes.length);
+  });
+}
+
+/* ---- ☁️ Lo que hemos compartido ---- */
+function buildShared(body, el) {
+  const all = CONTENT.timeline.concat([Object.assign({ open: true }, CONTENT.timelineOpen)]);
+  body.innerHTML = '<ol class="tl">' + all.map(it =>
+    '<li class="tl__item' + (it.open ? ' tl__item--open' : '') + '"><span class="tl__dot" aria-hidden="true"></span>' +
+    '<h3>' + it.t + '</h3><p>' + it.d + '</p></li>').join('') + '</ol>';
+  const items = $$('.tl__item', body);
+  let io = null;
+  return {
+    onOpen() {
+      items.forEach(i => i.classList.remove('is-on'));
+      if (!('IntersectionObserver' in window)) { items.forEach(i => i.classList.add('is-on')); return; }
+      io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('is-on'); }),
+        { root: $('.panel__scroll', el), threshold: .4 });
+      items.forEach(i => io.observe(i));
+    },
+    onClose() { io && io.disconnect(); }
+  };
+}
+
+/* ---- 💙 Lo que siento cuando estoy contigo ---- */
+function buildFeel(body) {
+  body.innerHTML = '<div class="prose">' + stanzasHTML(CONTENT.feel) + '</div>' +
+    '<div class="reveal__act"><button type="button" class="btn btn--ghost" data-skip>Mostrar todo</button></div>';
+  const skip = $('[data-skip]', body);
+  const rv = makeReveal(body, { onDone() { skip.hidden = true; } });
+  skip.addEventListener('click', () => rv.showAll());
+  return {
+    onOpen() { skip.hidden = false; rv.start(); },
+    onClose() { rv.cancel(); }
+  };
+}
+
+/* ---- ✨ Lo que quiero seguir conociendo de ti ---- */
+function buildWonder(body) {
+  const n = CONTENT.wonder.length;
+  body.innerHTML =
+    '<div class="wonder" id="wonderBox"><p class="wonder__q" aria-live="polite"></p><p class="wonder__a"></p></div>' +
+    '<div class="wonder__nav">' +
+      '<button type="button" class="btn btn--icon" data-prev aria-label="Pregunta anterior">' + CHEVRON_L.replace('<svg ', '<svg width="20" height="20" ') + '</button>' +
+      '<div class="dots" aria-hidden="true">' + CONTENT.wonder.map(() => '<i></i>').join('') + '</div>' +
+      '<button type="button" class="btn btn--sm" data-next>Otra pregunta</button>' +
+    '</div>';
+  const box = $('.wonder', body), q = $('.wonder__q', body), a = $('.wonder__a', body), dots = $$('.dots i', body);
+  let idx = 0, tA = null, tB = null;
+  function show(i) {
+    idx = (i + n) % n;
+    clearTimeout(tA); clearTimeout(tB);
+    box.classList.remove('is-q', 'is-a');
+    tA = setTimeout(() => {
+      q.textContent = CONTENT.wonder[idx].q; a.textContent = CONTENT.wonder[idx].a;
+      dots.forEach((d, k) => d.classList.toggle('is-on', k === idx));
+      box.classList.add('is-q');
+      tB = setTimeout(() => box.classList.add('is-a'), 1500);
+    }, 380);
+    Sound.chime(idx + 1);
+  }
+  $('[data-next]', body).addEventListener('click', () => show(idx + 1));
+  $('[data-prev]', body).addEventListener('click', () => show(idx - 1));
+  return {
+    onOpen() { show(0); },
+    onClose() { clearTimeout(tA); clearTimeout(tB); }
+  };
+}
+
+/* ---- 🌙 Un mensaje solo para ti ---- */
+function buildSecret(body) {
+  const HOLD = 2200, C = 2 * Math.PI * 54;
+  body.innerHTML =
+    '<div class="secret">' +
+      '<div class="lock">' +
+        '<button type="button" class="orb" aria-describedby="orbHelp" aria-label="Mantén presionada esta estrella para abrir el mensaje. Con teclado, mantén Enter o Espacio.">' +
+          '<svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="54"/><circle class="fg" cx="60" cy="60" r="54"/></svg>' +
+          GLYPH.star.replace('<svg ', '<svg class="star" ') +
+        '</button>' +
+        '<p class="lock__t" id="orbHelp">Mantén presionada la estrella</p>' +
+        '<p class="lock__s">La luz tarda un momento en llegar.</p>' +
+      '</div>' +
+      '<div class="letter" hidden>' +
+        '<div class="prose">' + stanzasHTML(CONTENT.letter) + '</div>' +
+        '<div class="reveal__act">' +
+          '<button type="button" class="btn btn--ghost" data-skip>Mostrar todo</button>' +
+          '<button type="button" class="btn" data-next hidden>Continuar</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  const lock = $('.lock', body), orb = $('.orb', body), fg = $('.fg', body), letter = $('.letter', body);
+  const skip = $('[data-skip]', body), next = $('[data-next]', body);
+  let holding = false, t0 = 0, raf = 0, stopRise = null, unlockTimer = null;
+
+  const rv = makeReveal(letter, {
+    gap: 2100, stanzaGap: 1600,
+    onDone() { skip.hidden = true; next.hidden = false; if (!state.letterRead) { state.letterRead = true; save(); } }
+  });
+
+  function setRing(p, animate) {
+    fg.style.transition = animate ? 'stroke-dashoffset .6s ease' : 'none';
+    fg.style.strokeDashoffset = String(C * (1 - p));
+  }
+  function tick() {
+    const p = Math.min(1, (performance.now() - t0) / HOLD);
+    setRing(p, false);
+    if (p >= 1) { unlock(); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  function startHold() {
+    if (holding || state.unlocked) return;
+    holding = true; t0 = performance.now();
+    orb.classList.add('is-holding');
+    stopRise = Sound.rise();
+    tick();
+  }
+  function cancelHold() {
+    if (!holding) return;
+    holding = false; cancelAnimationFrame(raf);
+    orb.classList.remove('is-holding');
+    stopRise && stopRise(); stopRise = null;
+    setRing(0, true);
+  }
+  function unlock() {
+    holding = false; cancelAnimationFrame(raf);
+    state.unlocked = true; save();
+    stopRise && stopRise(); stopRise = null;
+    orb.classList.remove('is-holding'); orb.classList.add('is-open');
+    orb.disabled = true;
+    const r = orb.getBoundingClientRect();
+    Sky.burst(r.left + r.width / 2, r.top + r.height / 2, 70, 150);
+    Sound.arp();
+    unlockTimer = setTimeout(() => lock.classList.add('is-done'), 900);
+    unlockTimer = setTimeout(() => showLetter(false), 2100);
+  }
+  function showLetter(instant) {
+    lock.hidden = true;
+    letter.hidden = false;
+    void letter.offsetWidth; letter.classList.add('is-in');
+    next.hidden = true; skip.hidden = false;
+    if (instant || state.letterRead) { rv.showAll(); } else { rv.start(); }
+  }
+
+  orb.addEventListener('pointerdown', e => { e.preventDefault(); try { orb.setPointerCapture(e.pointerId); } catch (x) { /* ignorar */ } startHold(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => orb.addEventListener(ev, cancelHold));
+  orb.addEventListener('contextmenu', e => e.preventDefault());
+  orb.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); startHold(); } });
+  orb.addEventListener('keyup',   e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); cancelHold(); } });
+  orb.addEventListener('blur', cancelHold);
+
+  skip.addEventListener('click', () => rv.showAll());
+  next.addEventListener('click', () => { closePanel(); goFinal(); });
+
+  return {
+    onOpen() {
+      if (state.unlocked) showLetter(false);
+    },
+    onClose() { cancelHold(); rv.cancel(); clearTimeout(unlockTimer); }
+  };
+}
+
+/* ---- Construcción y control de paneles ---- */
+const PANEL_DEFS = {
+  likes:  { title: 'Lo que me gusta de ti',                 lead: 'Toca cada una para leerla.',                    build: buildLikes  },
+  shared: { title: 'Lo que hemos compartido',               lead: 'Un recorrido corto, sin fechas exactas.',       build: buildShared },
+  feel:   { title: 'Lo que siento cuando estoy contigo',    lead: '',                                              build: buildFeel   },
+  wonder: { title: 'Lo que quiero seguir conociendo de ti', lead: 'Preguntas que todavía me quedan por hacerte.',  build: buildWonder },
+  secret: { title: 'Un mensaje solo para ti',               lead: '',                                              build: buildSecret }
+};
+
+function buildPanels() {
+  Object.keys(PANEL_DEFS).forEach(id => {
+    const def = PANEL_DEFS[id];
+    const el = document.createElement('section');
+    el.className = 'panel'; el.id = 'panel-' + id; el.inert = true;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 't-' + id);
+    el.innerHTML =
+      '<div class="panel__card" tabindex="-1">' +
+        '<div class="panel__top"><button type="button" class="back" data-close>' + CHEVRON_L + '<span>Volver al cielo</span></button></div>' +
+        '<div class="panel__scroll">' +
+          '<h2 class="panel__title" id="t-' + id + '">' + def.title + '</h2>' +
+          (def.lead ? '<p class="panel__lead">' + def.lead + '</p>' : '') +
+          '<div class="panel__body"></div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(el);
+    panels[id] = el;
+    ctl[id] = def.build($('.panel__body', el), el) || {};
+    $('[data-close]', el).addEventListener('click', closePanel);
+    el.addEventListener('click', e => { if (e.target === el) closePanel(); });
+  });
+}
+
+function openPanel(id, trigger) {
+  if (current) return;
+  current = id; lastTrigger = trigger;
+  const el = panels[id];
+  $('#hub').inert = true;
+  el.inert = false;
+  el.classList.add('is-open');
+  state.explored.add(id); save(); updateHub();
+  setSky(id === 'secret' ? 'night' : 'dusk');
+  ctl[id].onOpen && ctl[id].onOpen();
+  setTimeout(() => $('.panel__card', el).focus({ preventScroll: true }), 80);
+}
+function closePanel() {
+  if (!current) return;
+  const id = current, el = panels[id];
+  current = null;
+  ctl[id].onClose && ctl[id].onClose();
+  el.classList.remove('is-open');
+  el.inert = true;
+  $('#hub').inert = false;
+  setSky('dusk');
+  if (lastTrigger && lastTrigger.focus) lastTrigger.focus({ preventScroll: true });
+}
+
+/* =====================================================================
+   FINAL
+   ===================================================================== */
+let finalTL = null;
+async function goFinal() {
+  showScene('final');
+  finalTL && finalTL.kill();
+  const tl = finalTL = makeTimeline();
+  const els = ['#fin1', '#fin2', '#fin3'].map(s => $(s));
+  els.forEach(e => { e.classList.remove('is-in', 'is-out'); e.innerHTML = ''; e.removeAttribute('aria-label'); });
+  const back = $('#backBtn'); back.hidden = true; back.classList.remove('is-in');
+  await tl.wait(2400);
+  await say(tl, els[0], CONTENT.final[0], { hold: 0, keep: true });
+  await tl.wait(3200);
+  await say(tl, els[1], CONTENT.final[1], { hold: 0, keep: true });
+  await tl.wait(3400);
+  await say(tl, els[2], CONTENT.final[2], { hold: 0, keep: true });
+  const s = $('#shoot'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go');
+  Sound.arp();
+  await tl.wait(3000);
+  back.hidden = false; void back.offsetWidth; back.classList.add('is-in');
+}
+function backToSky() {
+  finalTL && finalTL.kill();
+  showScene('hub');
+  $('#hubTitle').focus({ preventScroll: true });
+}
+
+/* =====================================================================
+   ARRANQUE Y EVENTOS
+   ===================================================================== */
+function init() {
+  Sky.init();
+  setSky('day');
+  buildHub();
+  buildPanels();
+  showScene('intro');
+
+  $('#enterBtn').addEventListener('click', enterHub);
+  $('#skipBtn').addEventListener('click', enterHub);
+  $('#backBtn').addEventListener('click', backToSky);
+
+  $('#stage').addEventListener('click', e => {
+    const n = e.target.closest('[data-panel]');
+    if (n) {
+      const r = n.getBoundingClientRect();
+      Sky.burst(r.left + r.width / 2, r.top + r.height / 2, 18, 90);
+      Sound.chime(2);
+      openPanel(n.dataset.panel, n);
+      return;
+    }
+    const s = e.target.closest('[data-phrase]');
+    if (s) showPhrase(Number(s.dataset.phrase), s);
+  });
+
+  const snd = $('#soundBtn');
+  snd.addEventListener('click', async () => {
+    if (Sound.on) {
+      Sound.disable();
+      snd.setAttribute('aria-pressed', 'false'); snd.setAttribute('aria-label', 'Activar sonido');
+    } else {
+      const ok = await Sound.enable();
+      if (ok) { snd.setAttribute('aria-pressed', 'true'); snd.setAttribute('aria-label', 'Desactivar sonido'); }
+      else { snd.disabled = true; snd.title = 'Tu navegador no permite sonido aquí'; }
+    }
+  });
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+  document.addEventListener('visibilitychange', () => Sound.suspendIfHidden(document.hidden));
+
+  let rt;
+  window.addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { Sky.resize(); drawLines(); }, 150);
+  });
+
+  playIntro();
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+</script>
+</body>
+</html>

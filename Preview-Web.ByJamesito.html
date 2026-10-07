@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#8cccf0">
+<title>Un pequeño lugar para Anita</title>
+<style>
+:root{
+  --sky:#bfe9ff; --sky2:#8fc9ef; --deep:#172b58; --deep2:#0a1635;
+  --white:#fffdf9; --lav:#d9d4f6; --rose:#f4c8d8; --glass:rgba(255,255,255,.14);
+  --line:rgba(255,255,255,.28); --shadow:0 22px 70px rgba(16,42,83,.22);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--white); font-family:Georgia,"Times New Roman",serif;
+  background:linear-gradient(160deg,var(--sky),#a8d9f4 35%,#617fc0 72%,var(--deep));
+  min-height:100vh; overflow-x:hidden;
+}
+button{font:inherit}
+#sky{
+  position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:-1;
+  background:
+    radial-gradient(circle at 20% 20%,rgba(255,255,255,.6),transparent 18%),
+    radial-gradient(circle at 78% 30%,rgba(217,212,246,.35),transparent 22%),
+    linear-gradient(180deg,#bfeaff 0%,#8dbfe8 43%,#40598f 75%,#111d42 100%);
+}
+.cloud{position:absolute; width:300px;height:90px;border-radius:100px;background:rgba(255,255,255,.12);filter:blur(8px);animation:drift 24s linear infinite}
+.cloud:before,.cloud:after{content:"";position:absolute;border-radius:50%;background:inherit}
+.cloud:before{width:130px;height:130px;left:55px;top:-55px}.cloud:after{width:100px;height:100px;right:50px;top:-35px}
+.c1{top:18%;left:-330px}.c2{top:42%;left:-420px;animation-delay:-10s;transform:scale(.75)}.c3{top:67%;left:-360px;animation-delay:-17s;transform:scale(.55)}
+@keyframes drift{to{left:110%}}
+.star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 12px 3px rgba(255,255,255,.7);animation:twinkle 3s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.25;transform:scale(.55)}}
+#particles{position:absolute;inset:0}
+.particle{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.35;animation:float 8s ease-in-out infinite}
+@keyframes float{50%{transform:translate3d(20px,-35px,0);opacity:.75}}
+
+#intro{
+  min-height:100svh; display:grid; place-items:center; padding:35px 20px; text-align:center;
+}
+.intro-inner{max-width:850px}
+.eyebrow{font:500 12px/1.5 system-ui,sans-serif;letter-spacing:.25em;text-transform:uppercase;opacity:.72;margin-bottom:28px}
+.intro-line{margin:0 auto 15px;opacity:0;transform:translateY(20px);animation:appear 1.5s forwards}
+.l1{font-size:clamp(2.7rem,7vw,5.5rem);font-style:italic;animation-delay:.4s}
+.l2{font-size:clamp(1.4rem,3vw,2.2rem);animation-delay:1.5s}
+.l3{font-size:clamp(1rem,2vw,1.35rem);margin-top:45px;animation-delay:2.7s}
+.l4{font-size:clamp(1.35rem,3vw,2.1rem);font-style:italic;animation-delay:4s}
+@keyframes appear{to{opacity:1;transform:none}}
+.scroll-hint{margin-top:65px;opacity:0;animation:appear 1s 5.3s forwards;font:12px system-ui,sans-serif;letter-spacing:.12em}
+.scroll-hint span{display:block;font-size:22px;margin-top:8px;animation:bob 1.8s infinite}
+@keyframes bob{50%{transform:translateY(7px)}}
+
+main{max-width:1120px;margin:auto;padding:30px 20px 100px}
+.section{padding:90px 0}
+.section-title{text-align:center;margin-bottom:38px}
+.section-title .mini{font:11px system-ui,sans-serif;letter-spacing:.25em;text-transform:uppercase;opacity:.65}
+.section-title h2{font-size:clamp(2rem,5vw,3.5rem);font-weight:400;font-style:italic;margin:10px 0}
+.section-title p{max-width:620px;margin:auto;opacity:.78;line-height:1.7}
+
+.menu{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.menu button{
+  border:1px solid var(--line);background:rgba(255,255,255,.10);color:#fff;
+  padding:18px 12px;border-radius:22px;cursor:pointer;transition:.3s;backdrop-filter:blur(12px);
+  box-shadow:0 8px 25px rgba(0,0,0,.08);min-height:85px
+}
+.menu button:hover,.menu button.active{background:rgba(255,255,255,.2);transform:translateY(-4px);border-color:rgba(255,255,255,.55)}
+.menu b{display:block;font:600 12px system-ui,sans-serif;margin-top:8px}
+.panel{display:none;animation:panelIn .6s ease}
+.panel.active{display:block}
+@keyframes panelIn{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
+
+.glass{background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:blur(18px);border-radius:30px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{padding:28px;min-height:180px;transition:.35s}
+.card:hover{transform:translateY(-5px);background:rgba(255,255,255,.18)}
+.card .icon{font-size:26px}.card h3{font-size:1.35rem;font-weight:400;margin:18px 0 9px}.card p{line-height:1.7;opacity:.78;margin:0}
+
+.timeline{position:relative;max-width:820px;margin:auto}
+.timeline:before{content:"";position:absolute;left:20px;top:0;bottom:0;width:1px;background:var(--line)}
+.event{position:relative;padding:0 0 32px 62px}
+.dot{position:absolute;left:13px;top:5px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 0 18px rgba(255,255,255,.8)}
+.event h3{margin:0 0 8px;font-size:1.25rem;font-weight:400}.event p{margin:0;line-height:1.7;opacity:.78}
+
+.letter{max-width:820px;margin:auto;padding:45px clamp(24px,6vw,70px);text-align:left}
+.letter .salute{font-size:2rem;font-style:italic;margin-bottom:28px}
+.letter p{font-size:clamp(1.05rem,2vw,1.25rem);line-height:2;opacity:.9;margin:0 0 20px}
+.reveal-line{opacity:0;transform:translateY(10px)}.reveal-line.show{animation:appear .8s forwards}
+
+.questions{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.q{padding:28px;min-height:150px}.q strong{font-size:1.2rem;font-weight:400}.q p{line-height:1.7;opacity:.75}
+
+.constellation{display:flex;justify-content:center;gap:35px;flex-wrap:wrap;margin-top:30px}
+.orb{
+  width:78px;height:78px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.1);
+  display:grid;place-items:center;cursor:pointer;transition:.35s;box-shadow:0 0 30px rgba(255,255,255,.08)
+}
+.orb:hover{transform:scale(1.12);box-shadow:0 0 30px rgba(255,255,255,.28)}
+.phrase{min-height:90px;display:grid;place-items:center;text-align:center;margin-top:25px;padding:25px;font-size:1.25rem;font-style:italic;opacity:.85}
+
+.secret{max-width:720px;margin:auto;text-align:center;padding:55px 30px;cursor:pointer}
+.lock{font-size:45px;transition:.4s}.secret.unlocked .lock{transform:rotate(180deg) scale(1.1)}
+.secret-text{max-height:0;overflow:hidden;transition:max-height .9s ease,opacity .7s;opacity:0}
+.secret.unlocked .secret-text{max-height:300px;opacity:1;margin-top:25px}
+.secret-text p{font-size:1.3rem;line-height:1.9}
+
+.final{min-height:80vh;display:grid;place-items:center;text-align:center;padding:60px 20px}
+.final h2{font-size:clamp(2.5rem,6vw,5rem);font-weight:400;font-style:italic;margin:0 0 20px}
+.final p{font-size:1.25rem;opacity:.8}.signature{margin-top:60px;font-size:1.4rem;font-style:italic}
+.audio{
+ position:fixed;right:18px;bottom:18px;z-index:20;border:1px solid var(--line);background:rgba(14,31,68,.45);
+ color:#fff;border-radius:50%;width:48px;height:48px;cursor:pointer;backdrop-filter:blur(12px)
+}
+.note{font:11px system-ui,sans-serif;opacity:.55;text-align:center;margin-top:35px}
+
+@media(max-width:800px){
+ .menu{grid-template-columns:repeat(2,1fr)}
+ .menu button:last-child{grid-column:1/-1}
+ .cards,.questions{grid-template-columns:1fr}
+ .section{padding:65px 0}
+}
+@media(max-width:480px){
+ main{padding-inline:14px}.menu{gap:8px}.menu button{padding:14px 8px}.card{padding:23px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div id="sky">
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+  <div id="particles"></div>
+</div>
+
+<section id="intro">
+  <div class="intro-inner">
+    <div class="eyebrow">Un pequeño universo, hecho con cariño</div>
+    <p class="intro-line l1">Hola, Anita…</p>
+    <p class="intro-line l2">Hice este pequeño lugar para ti.</p>
+    <p class="intro-line l3">No porque hoy sea una fecha especial.</p>
+    <p class="intro-line l4">Simplemente porque quería que existiera.</p>
+    <div class="scroll-hint">explora a tu ritmo<span>↓</span></div>
+  </div>
+</section>
+
+<main>
+  <section class="section">
+    <div class="section-title">
+      <div class="mini">para ti</div>
+      <h2>Un pequeño lugar para Anita</h2>
+      <p>No pretende explicar todo lo que somos. Solo guardar, por un momento, algunas cosas bonitas de este camino que seguimos descubriendo.</p>
+    </div>
+
+    <nav class="menu" aria-label="Secciones">
+      <button class="active" data-panel="likes">🌷<b>Lo que me gusta de ti</b></button>
+      <button data-panel="shared">☁️<b>Lo que hemos compartido</b></button>
+      <button data-panel="feel">💙<b>Lo que siento contigo</b></button>
+      <button data-panel="discover">✨<b>Lo que quiero conocer</b></button>
+      <button data-panel="secret">🌙<b>Solo para ti</b></button>
+    </nav>
+
+    <div id="likes" class="panel active">
+      <div class="cards">
+        <article class="card glass"><div class="icon">🌷</div><h3>Tu manera de ser</h3><p>Me gusta descubrir esos detalles tuyos que aparecen cuando simplemente eres tú, sin intentar demostrar nada.</p></article>
+        <article class="card glass"><div class="icon">☁️</div><h3>La confianza</h3><p>Valoro mucho cómo, poco a poco, hemos podido sentirnos más cómodos compartiendo conversaciones y momentos.</p></article>
+        <article class="card glass"><div class="icon">✨</div><h3>Tu forma de mirar</h3><p>Hay momentos pequeños que dicen bastante. Una mirada, una sonrisa o una conversación pueden quedarse conmigo más de lo que imaginas.</p></article>
+        <article class="card glass"><div class="icon">💬</div><h3>Las conversaciones</h3><p>Me gusta que podamos hablar de cosas simples, profundas, absurdas o inesperadas. No todo tiene que tener un motivo.</p></article>
+        <article class="card glass"><div class="icon">💙</div><h3>Tu compañía</h3><p>Me gusta tenerte cerca y saber que podemos compartir tiempo sin convertir cada momento en algo complicado.</p></article>
+        <article class="card glass"><div class="icon">🌙</div><h3>Lo que todavía no sé</h3><p>También me gusta que aún existan partes de ti que no conozco. Significa que todavía quedan muchas historias por descubrir.</p></article>
+      </div>
+    </div>
+
+    <div id="shared" class="panel">
+      <div class="timeline">
+        <div class="event"><span class="dot"></span><h3>Cuando empezamos a conocernos</h3><p>Todo comenzó con conversaciones y curiosidad por saber quién era el otro. Sin necesidad de saber exactamente hacia dónde iba.</p></div>
+        <div class="event"><span class="dot"></span><h3>Poco a poco, más confianza</h3><p>Con el tiempo aparecieron más momentos compartidos, más confianza y esa sensación de que ya existe un espacio cómodo entre los dos.</p></div>
+        <div class="event"><span class="dot"></span><h3>Los pequeños detalles</h3><p>Mensajes, conversaciones, salidas, gestos y momentos que quizá parecen pequeños, pero que terminan formando algo propio.</p></div>
+        <div class="event"><span class="dot"></span><h3>Ahora</h3><p>Seguimos aquí: conociéndonos, disfrutando la compañía y dejando que lo que tenemos encuentre su propio ritmo.</p></div>
+      </div>
+      <div class="note">Esta línea de tiempo evita inventar fechas o acontecimientos concretos: solo guarda la esencia de lo que hemos ido compartiendo.</div>
+    </div>
+
+    <div id="feel" class="panel">
+      <div class="letter glass" id="letter">
+        <div class="salute">Anita,</div>
+        <p class="reveal-line">Llevamos unos meses conociéndonos y creo que lo bonito está precisamente en eso: todavía tenemos muchísimo por descubrir del otro.</p>
+        <p class="reveal-line">Me gusta cómo poco a poco hemos ganado confianza, cómo podemos compartir momentos y cómo tu presencia se ha convertido en algo que disfruto mucho.</p>
+        <p class="reveal-line">No quiero apresurar nada ni ponerle nombres a cada cosa.</p>
+        <p class="reveal-line">Solo quiero seguir conociéndote, seguir compartiendo contigo y ver qué bonito puede crecer de todo esto.</p>
+      </div>
+    </div>
+
+    <div id="discover" class="panel">
+      <div class="questions">
+        <article class="q glass"><strong>✨ ¿Qué sueños todavía guardas?</strong><p>Esos que quizá no cuentas a cualquiera y que dicen mucho de la persona que quieres llegar a ser.</p></article>
+        <article class="q glass"><strong>☁️ ¿Qué cosas te hacen sentir en paz?</strong><p>Me gustaría conocer esos lugares, canciones, personas y pequeños rituales que hacen que un día sea mejor.</p></article>
+        <article class="q glass"><strong>🌷 ¿Qué te hace reír de verdad?</strong><p>Porque también quiero conocer esa versión tuya que aparece cuando algo te causa una risa imposible de disimular.</p></article>
+        <article class="q glass"><strong>🌙 ¿Cómo imaginas tu futuro?</strong><p>No para planearlo por ti, sino porque conocer lo que alguien sueña también es una forma bonita de conocerlo.</p></article>
+      </div>
+    </div>
+
+    <div id="secret" class="panel">
+      <div class="secret glass" id="secretBox" role="button" tabindex="0" aria-label="Abrir mensaje secreto">
+        <div class="lock">🌙</div>
+        <h2>Hay algo más aquí…</h2>
+        <p style="opacity:.7">Toca para abrirlo.</p>
+        <div class="secret-text">
+          <p>Si algún día vuelves a este pequeño lugar, quiero que recuerdes algo sencillo: no hice esto para prometerte un futuro que ninguno de los dos conoce. Lo hice porque me gusta el presente que estamos construyendo.</p>
+          <p>Y porque, sinceramente, me gustaría seguir descubriendo contigo qué puede llegar a ser.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="constellationSection">
+    <div class="section-title">
+      <div class="mini">pequeños detalles</div>
+      <h2>Encuentra las estrellas</h2>
+      <p>Cada una guarda una frase. No hay un orden correcto; simplemente toca la que te llame la atención.</p>
+    </div>
+    <div class="constellation">
+      <button class="orb" data-phrase="Me gusta cuando simplemente podemos hablar de cualquier cosa." aria-label="Estrella 1">✦</button>
+      <button class="orb" data-phrase="Me gusta la confianza que poco a poco hemos ido construyendo." aria-label="Estrella 2">✧</button>
+      <button class="orb" data-phrase="Me gusta seguir descubriendo quién eres." aria-label="Estrella 3">✦</button>
+      <button class="orb" data-phrase="Me gusta que contigo no todo tenga que ser complicado." aria-label="Estrella 4">✧</button>
+      <button class="orb" data-phrase="Y sí… también me gusta mucho tenerte cerca." aria-label="Estrella 5">♡</button>
+    </div>
+    <div class="phrase glass" id="phrase">Elige una estrella…</div>
+  </section>
+</main>
+
+<section class="final">
+  <div>
+    <h2>Gracias por llegar hasta aquí.</h2>
+    <p id="finalLine">A veces, algo bonito no necesita una fecha para existir.</p>
+    <div class="signature">Con cariño,<br><strong>Alfredo</strong></div>
+  </div>
+</section>
+
+<button class="audio" id="soundBtn" title="Activar sonido" aria-label="Activar sonido">♪</button>
+
+<script>
+const particleWrap=document.getElementById('particles');
+for(let i=0;i<55;i++){
+  const s=document.createElement('span'); s.className='star';
+  s.style.left=Math.random()*100+'%'; s.style.top=Math.random()*100+'%';
+  s.style.animationDelay=(Math.random()*4)+'s'; s.style.opacity=(.25+Math.random()*.65);
+  particleWrap.appendChild(s);
+}
+for(let i=0;i<28;i++){
+  const p=document.createElement('span'); p.className='particle';
+  p.style.left=Math.random()*100+'%'; p.style.top=Math.random()*100+'%';
+  p.style.animationDelay=(Math.random()*8)+'s'; p.style.animationDuration=(6+Math.random()*8)+'s';
+  particleWrap.appendChild(p);
+}
+
+const buttons=[...document.querySelectorAll('.menu button')];
+buttons.forEach(btn=>btn.addEventListener('click',()=>{
+  buttons.forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  const panel=document.getElementById(btn.dataset.panel); panel.classList.add('active');
+  if(btn.dataset.panel==='feel') revealLetter();
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}));
+
+function revealLetter(){
+  document.querySelectorAll('.reveal-line').forEach((el,i)=>{
+    setTimeout(()=>el.classList.add('show'),i*650);
+  });
+}
+
+document.querySelectorAll('.orb').forEach(o=>o.addEventListener('click',()=>{
+  const box=document.getElementById('phrase');
+  box.style.opacity=0; setTimeout(()=>{box.textContent=o.dataset.phrase;box.style.opacity=.85},180);
+}));
+
+const secret=document.getElementById('secretBox');
+function openSecret(){secret.classList.toggle('unlocked')}
+secret.addEventListener('click',openSecret);
+secret.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSecret()}});
+
+const finalLine=document.getElementById('finalLine');
+let changed=false;
+const observer=new IntersectionObserver(entries=>{
+  if(entries[0].isIntersecting && !changed){
+    changed=true;
+    setTimeout(()=>finalLine.textContent='Y gracias por ser tú, Anita.',1800);
+  }
+},{threshold:.6});
+observer.observe(document.querySelector('.final'));
+
+let audioCtx=null, master=null, playing=false, timer=null;
+const soundBtn=document.getElementById('soundBtn');
+function startAmbient(){
+  if(!audioCtx){
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    master=audioCtx.createGain(); master.gain.value=.035; master.connect(audioCtx.destination);
+    const notes=[261.63,329.63,392,493.88,392,329.63];
+    let n=0;
+    timer=setInterval(()=>{
+      if(!playing)return;
+      const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+      osc.type='sine'; osc.frequency.value=notes[n++%notes.length];
+      gain.gain.setValueAtTime(0,audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(.7,audioCtx.currentTime+.8);
+      gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+3.2);
+      osc.connect(gain);gain.connect(master);osc.start();osc.stop(audioCtx.currentTime+3.3);
+    },1200);
+  }
+  playing=!playing;
+  if(playing) audioCtx.resume();
+  soundBtn.textContent=playing?'♫':'♪';
+}
+soundBtn.addEventListener('click',startAmbient);
+</script>
+</body>
+</html>
