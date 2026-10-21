@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¿Te gustaría salir conmigo? ❤️ | James Rios</title>
+    <!-- Cargamos Tailwind CSS para estilos modernos y responsivos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Cargamos la fuente Inter y JetBrains Mono (para el toque de desarrollador) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* ==========================================================================
+           SECCIÓN 1: ESTILOS PERSONALIZADOS Y ANIMACIONES CSS
+           Aquí definimos la apariencia base, las fuentes y los movimientos suaves.
+           ========================================================================== */
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Animación de flotación suave para la ilustración principal */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(1.5deg); }
+        }
+
+        .animate-float {
+            animation: floatSlow 3.2s ease-in-out infinite;
+        }
+
+        /* Animación de latido para corazones e íconos importantes */
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.15); }
+            50% { transform: scale(1); }
+            75% { transform: scale(1.12); }
+        }
+
+        .animate-heartbeat {
+            animation: heartbeat 1.8s infinite ease-in-out;
+        }
+
+        /* Corazones flotantes de fondo que suben continuamente */
+        @keyframes riseUp {
+            0% {
+                transform: translateY(105vh) scale(0.6) rotate(0deg);
+                opacity: 0;
+            }
+            15% {
+                opacity: 0.55;
+            }
+            85% {
+                opacity: 0.55;
+            }
+            100% {
+                transform: translateY(-15vh) scale(1.15) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .bg-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            animation: riseUp linear infinite;
+        }
+
+        /* Transición suave cuando el botón "No" escapa a otra coordenada */
+        #noBtn {
+            transition: left 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        top 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        transform 0.2s ease,
+                        background-color 0.2s ease;
+        }
+
+        /* Transición elástica cuando el botón "Sí" crece */
+        #yesBtn {
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        box-shadow 0.3s ease;
+        }
+
+        /* Efecto de brillo sutil sobre la tarjeta principal */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 2px solid rgba(255, 228, 234, 0.9);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-rose-100 via-pink-50 to-rose-200 flex flex-col justify-between items-center p-4 sm:p-6 relative">
+
+    <!-- ==========================================================================
+         SECCIÓN 2: LIENZO DE CONFETI Y CONTENEDOR DE CORAZONES DE FONDO
+         ========================================================================== -->
+    <!-- Contenedor donde JavaScript generará corazones y símbolos de código flotantes -->
+    <div id="particlesContainer" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <!-- Canvas para la lluvia de confeti al presionar "¡Sí!" -->
+    <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-40"></canvas>
+
+    <!-- ==========================================================================
+         SECCIÓN 3: BARRA SUPERIOR (INTERRUPTOR DE MODO Y SONIDO)
+         ========================================================================== -->
+    <header class="w-full max-w-2xl flex flex-wrap justify-between items-center gap-2 z-20 pt-1">
+        <!-- Insignia del autor -->
+        <div class="inline-flex items-center gap-2 bg-white/80 backdrop-blur-md px-3.5 py-1.5 rounded-full shadow-sm border border-rose-200 text-xs sm:text-sm font-semibold text-rose-700">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Proyecto de <strong>James Rios</strong></span>
+        </div>
+
+        <!-- Botones de control: Modo Desarrollador y Efectos de Sonido -->
+        <div class="flex items-center gap-2">
+            <button id="toggleModeBtn" type="button"
+                class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-pink-300 px-3.5 py-1.5 rounded-full shadow-sm text-xs sm:text-sm font-mono-code transition-all active:scale-95 border border-slate-700"
+                title="Alternar vista de código de desarrollador">
+                <span id="modeIcon">💻</span>
+                <span id="modeText">Modo Dev: ON</span>
+            </button>
+
+            <button id="toggleSoundBtn" type="button"
+                class="inline-flex items-center justify-center w-9 h-9 bg-white/80 hover:bg-white text-rose-600 rounded-full shadow-sm border border-rose-200 transition-all active:scale-95"
+                title="Activar o silenciar efectos de sonido"
+                aria-label="Alternar sonido">
+                <span id="soundIcon">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==========================================================================
+         SECCIÓN 4: CONTENEDOR PRINCIPAL (VISTA DE PREGUNTA Y VISTA DE CELEBRACIÓN)
+         ========================================================================== -->
+    <main class="w-full max-w-xl my-auto z-10 py-4 flex items-center justify-center">
+
+        <!-- ----------------------------------------------------------------------
+             VISTA A: PREGUNTA PRINCIPAL ("¿Te gustaría salir conmigo?")
+             ---------------------------------------------------------------------- -->
+        <section id="questionView" class="glass-card w-full rounded-3xl shadow-2xl shadow-rose-300/50 p-6 sm:p-8 text-center relative transition-all duration-500">
+            
+            <!-- Etiqueta superior decorativa -->
+            <div class="inline-flex items-center gap-1.5 bg-rose-100 text-rose-600 text-xs font-bold px-3 py-1 rounded-full mb-3">
+                <span class="animate-heartbeat">💌</span>
+                <span id="statusBadgeText">Solicitud especial pendiente...</span>
+            </div>
+
+            <!-- Ilustración SVG Animada Interactiva (Osito Kawaii programador/romántico) -->
+            <div class="relative w-44 h-44 sm:w-52 sm:h-52 mx-auto my-2 flex items-center justify-center animate-float">
+                <!-- Halo brillante detrás del personaje -->
+                <div class="absolute inset-3 bg-gradient-to-tr from-rose-200/70 to-pink-100/60 rounded-full blur-xl -z-10"></div>
+
+                <!-- SVG del personaje principal (cambia de expresión dinámicamente) -->
+                <svg id="characterSvg" viewBox="0 0 220 220" class="w-full h-full drop-shadow-md">
+                    <!-- Corazones flotando alrededor de la cabeza -->
+                    <g class="animate-heartbeat" style="transform-origin: 175px 45px;">
+                        <path d="M175 55 C175 55 160 43 160 34 C160 27 166 23 171 23 C174 23 175 26 175 28 C175 26 176 23 179 23 C184 23 190 27 190 34 C190 43 175 55 175 55 Z" fill="#f43f5e"/>
+                    </g>
+                    <g class="animate-heartbeat" style="transform-origin: 45px 50px; animation-delay: 0.5s;">
+                        <path d="M45 60 C45 60 33 50 33 43 C33 37 38 34 42 34 C44 34 45 36 45 38 C45 36 46 34 48 34 C52 34 57 37 57 43 C57 50 45 60 45 60 Z" fill="#fb7185"/>
+                    </g>
+
+                    <!-- Orejas del osito -->
+                    <circle cx="65" cy="62" r="24" fill="#d97757" />
+                    <circle cx="65" cy="62" r="13" fill="#fbcfe8" />
+                    <circle cx="155" cy="62" r="24" fill="#d97757" />
+                    <circle cx="155" cy="62" r="13" fill="#fbcfe8" />
+
+                    <!-- Cuerpo del osito -->
+                    <ellipse cx="110" cy="168" rx="48" ry="38" fill="#d97757" />
+                    <ellipse cx="110" cy="172" rx="30" ry="25" fill="#fde68a" opacity="0.5" />
+
+                    <!-- Cabeza del osito -->
+                    <circle cx="110" cy="105" r="56" fill="#e08765" />
+
+                    <!-- Mejillas sonrojadas -->
+                    <ellipse id="cheekLeft" cx="72" cy="116" rx="11" ry="6.5" fill="#fb7185" opacity="0.65" />
+                    <ellipse id="cheekRight" cx="148" cy="116" rx="11" ry="6.5" fill="#fb7185" opacity="0.65" />
+
+                    <!-- Ojos tiernos con brillo -->
+                    <g id="eyesNormal">
+                        <circle cx="84" cy="100" r="8.5" fill="#27272a" />
+                        <circle cx="81.5" cy="97" r="3.2" fill="#ffffff" />
+                        <circle cx="86.5" cy="102.5" r="1.5" fill="#ffffff" />
+
+                        <circle cx="136" cy="100" r="8.5" fill="#27272a" />
+                        <circle cx="133.5" cy="97" r="3.2" fill="#ffffff" />
+                        <circle cx="138.5" cy="102.5" r="1.5" fill="#ffffff" />
+                    </g>
+
+                    <!-- Cejas suplicantes (visibles cuando intentan presionar No) -->
+                    <g id="eyebrowsPleading" class="hidden">
+                        <path d="M72 88 Q84 82 93 90" stroke="#7c2d12" stroke-width="3.5" stroke-linecap="round" fill="none" />
+                        <path d="M148 88 Q136 82 127 90" stroke="#7c2d12" stroke-width="3.5" stroke-linecap="round" fill="none" />
+                    </g>
+
+                    <!-- Hocico y nariz -->
+                    <ellipse cx="110" cy="115" rx="17" ry="13" fill="#fff1f2" />
+                    <ellipse cx="110" cy="109" rx="6.5" ry="4.5" fill="#451a03" />
+
+                    <!-- Boca (cambia entre sonrisa tierna y puchero) -->
+                    <path id="mouthHappy" d="M103 117 Q110 124 117 117" stroke="#451a03" stroke-width="3" stroke-linecap="round" fill="none" />
+                    <path id="mouthPleading" class="hidden" d="M103 121 Q110 115 117 121" stroke="#451a03" stroke-width="3" stroke-linecap="round" fill="none" />
+
+                    <!-- Corazón grande que el osito sostiene entre sus patitas -->
+                    <g class="animate-heartbeat" style="transform-origin: 110px 162px;">
+                        <path d="M110 192 C110 192 75 168 75 148 C75 135 86 127 97 127 C104 127 108 131 110 136 C112 131 116 127 123 127 C134 127 145 135 145 148 C145 168 110 192 110 192 Z" fill="#e11d48" />
+                        <text x="110" y="160" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="bold" font-family="monospace">&lt;3</text>
+                    </g>
+
+                    <!-- Patitas abrazando el corazón -->
+                    <circle cx="80" cy="158" r="13" fill="#d97757" stroke="#b45309" stroke-width="1.5" />
+                    <circle cx="140" cy="158" r="13" fill="#d97757" stroke="#b45309" stroke-width="1.5" />
+                </svg>
+            </div>
+
+            <!-- Título Principal -->
+            <h1 id="mainQuestionTitle" class="text-2xl sm:text-4xl font-extrabold text-slate-800 tracking-tight mb-2">
+                ¿Te gustaría salir conmigo? <span class="text-rose-500">&lt;3</span>
+            </h1>
+
+            <!-- Subtítulo romántico -->
+            <p id="subtitleText" class="text-sm sm:text-base text-slate-600 max-w-md mx-auto mb-4">
+                Prometo una cita inolvidable, muchas risas y cero errores de compilación. ✨
+            </p>
+
+            <!-- Mini Terminal de Desarrollador (visible en Modo Desarrollador) -->
+            <div id="devTerminalBox" class="bg-slate-900 text-left rounded-2xl p-3.5 sm:p-4 mb-6 shadow-inner border border-slate-700 font-mono-code text-xs sm:text-sm transition-all">
+                <!-- Barra de ventana estilo editor de código -->
+                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                        <span class="ml-2 text-slate-400 text-[11px]">invitacion_james_rios.js</span>
+                    </div>
+                    <span class="text-[10px] text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded">Node v20.x</span>
+                </div>
+                <!-- Código romántico con colores de sintaxis -->
+                <div class="space-y-1 leading-relaxed overflow-x-auto">
+                    <div>
+                        <span class="text-purple-400">const</span>
+                        <span class="text-sky-300"> desarrollador</span>
+                        <span class="text-slate-300"> = </span>
+                        <span class="text-amber-300">"James Rios"</span><span class="text-slate-400">;</span>
+                    </div>
+                    <div>
+                        <span class="text-purple-400">if</span>
+                        <span class="text-slate-300"> (tu.respuesta === </span>
+                        <span class="text-emerald-400">"¡Sí!"</span><span class="text-slate-300">) {</span>
+                    </div>
+                    <div class="pl-4">
+                        <span class="text-pink-400">hacerFelizA</span><span class="text-slate-300">(desarrollador);</span>
+                    </div>
+                    <div class="pl-4">
+                        <span class="text-pink-400">crearCitaPerfecta</span><span class="text-slate-300">({ risas: </span><span class="text-orange-400">Infinity</span><span class="text-slate-300"> });</span>
+                    </div>
+                    <div><span class="text-slate-300">}</span></div>
+                </div>
+                <!-- Consola interactiva que reacciona cuando intentan presionar "No" -->
+                <div id="devConsoleOutput" class="mt-2.5 pt-2 border-t border-slate-800/90 text-[11px] text-emerald-400 flex items-center gap-1.5">
+                    <span>&gt;</span>
+                    <span id="consoleLogMessage">Esperando confirmación de la persona más especial...</span>
+                </div>
+            </div>
+
+            <!-- Área de Botones Interactivos ("¡Sí!" y "No") -->
+            <div id="buttonsArena" class="relative min-h-[88px] flex flex-wrap items-center justify-center gap-4 sm:gap-6 mt-2">
+                <!-- Botón SÍ: Crece progresivamente si intentan presionar "No" -->
+                <button id="yesBtn" type="button"
+                    class="bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-bold py-3.5 px-8 rounded-2xl shadow-lg shadow-rose-400/40 active:scale-95 text-base sm:text-lg flex items-center gap-2 z-20 cursor-pointer">
+                    <span>¡Sí, acepto!</span>
+                    <span class="animate-heartbeat">💖</span>
+                </button>
+
+                <!-- Botón NO: Escapa a coordenadas aleatorias dentro de la pantalla -->
+                <button id="noBtn" type="button"
+                    class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-3.5 px-7 rounded-2xl shadow-sm text-base sm:text-lg z-30 cursor-pointer">
+                    No 😢
+                </button>
+            </div>
+
+            <!-- Contador sutil de intentos de huida del botón "No" -->
+            <p id="attemptsCounterText" class="text-xs text-rose-500/80 font-medium mt-4 hidden">
+                Veces que el botón "No" se negó a cooperar: <span id="attemptsCount" class="font-bold">0</span> 🛡️
+            </p>
+        </section>
+
+
+        <!-- ----------------------------------------------------------------------
+             VISTA B: CELEBRACIÓN ("¡Sabía que dirías que sí! ❤️")
+             Se muestra únicamente después de hacer clic en el botón "¡Sí!"
+             ---------------------------------------------------------------------- -->
+        <section id="celebrationView" class="glass-card w-full rounded-3xl shadow-2xl shadow-rose-300/60 p-6 sm:p-8 text-center relative hidden transition-all duration-500">
+            
+            <!-- Insignia superior de éxito -->
+            <div class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-700 text-xs font-bold px-3.5 py-1 rounded-full mb-3">
+                <span>🎉</span>
+                <span>¡Match confirmado al 100%!</span>
+            </div>
+
+            <!-- Ilustración SVG de Celebración (Dos ositos abrazándose con corazones) -->
+            <div class="relative w-48 h-44 sm:w-56 sm:h-48 mx-auto my-2 flex items-center justify-center animate-float">
+                <div class="absolute inset-2 bg-gradient-to-tr from-rose-300/60 to-amber-100/60 rounded-full blur-xl -z-10"></div>
+
+                <svg viewBox="0 0 260 210" class="w-full h-full drop-shadow-md">
+                    <!-- Explosión de corazones superiores -->
+                    <g class="animate-heartbeat" style="transform-origin: 130px 32px;">
+                        <path d="M130 52 C130 52 108 35 108 22 C108 12 117 6 124 6 C128 6 130 9 130 13 C130 9 132 6 136 6 C143 6 152 12 152 22 C152 35 130 52 130 52 Z" fill="#e11d48" />
+                    </g>
+                    <circle cx="65" cy="40" r="5" fill="#fb7185" class="animate-ping" />
+                    <circle cx="195" cy="40" r="5" fill="#fb7185" class="animate-ping" />
+
+                    <!-- Osito Izquierdo (James) -->
+                    <g>
+                        <circle cx="68" cy="74" r="18" fill="#d97757" />
+                        <circle cx="68" cy="74" r="10" fill="#fbcfe8" />
+                        <circle cx="118" cy="70" r="18" fill="#d97757" />
+                        <ellipse cx="95" cy="158" rx="40" ry="34" fill="#d97757" />
+                        <circle cx="95" cy="108" r="44" fill="#e08765" />
+                        <!-- Ojos felices cerrados (^ ^) -->
+                        <path d="M75 102 Q82 94 89 102" stroke="#27272a" stroke-width="3.5" stroke-linecap="round" fill="none" />
+                        <path d="M103 102 Q110 94 117 102" stroke="#27272a" stroke-width="3.5" stroke-linecap="round" fill="none" />
+                        <!-- Mejillas -->
+                        <ellipse cx="68" cy="114" rx="9" ry="5.5" fill="#fb7185" opacity="0.75" />
+                        <ellipse cx="120" cy="114" rx="9" ry="5.5" fill="#fb7185" opacity="0.75" />
+                        <!-- Hocico -->
+                        <ellipse cx="96" cy="115" rx="13" ry="10" fill="#fff1f2" />
+                        <ellipse cx="96" cy="111" rx="5" ry="3.5" fill="#451a03" />
+                        <path d="M90 117 Q96 123 102 117" stroke="#451a03" stroke-width="2.5" stroke-linecap="round" fill="none" />
+                    </g>
+
+                    <!-- Osito Derecho (Pareja) -->
+                    <g>
+                        <circle cx="145" cy="70" r="18" fill="#f59e0b" />
+                        <circle cx="194" cy="74" r="18" fill="#f59e0b" />
+                        <circle cx="194" cy="74" r="10" fill="#fbcfe8" />
+                        <ellipse cx="165" cy="158" rx="40" ry="34" fill="#f59e0b" />
+                        <circle cx="165" cy="108" r="44" fill="#fbbf24" />
+                        <!-- Ojos felices cerrados (^ ^) -->
+                        <path d="M145 102 Q152 94 159 102" stroke="#27272a" stroke-width="3.5" stroke-linecap="round" fill="none" />
+                        <path d="M173 102 Q180 94 187 102" stroke="#27272a" stroke-width="3.5" stroke-linecap="round" fill="none" />
+                        <!-- Mejillas -->
+                        <ellipse cx="140" cy="114" rx="9" ry="5.5" fill="#fb7185" opacity="0.75" />
+                        <ellipse cx="192" cy="114" rx="9" ry="5.5" fill="#fb7185" opacity="0.75" />
+                        <!-- Hocico -->
+                        <ellipse cx="164" cy="115" rx="13" ry="10" fill="#fff1f2" />
+                        <ellipse cx="164" cy="111" rx="5" ry="3.5" fill="#451a03" />
+                        <path d="M158 117 Q164 123 170 117" stroke="#451a03" stroke-width="2.5" stroke-linecap="round" fill="none" />
+                    </g>
+
+                    <!-- Brazos entrelazados en el centro -->
+                    <ellipse cx="130" cy="148" rx="22" ry="12" fill="#d97757" />
+                    <ellipse cx="130" cy="158" rx="22" ry="12" fill="#f59e0b" />
+                </svg>
+            </div>
+
+            <!-- Título de Celebración -->
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-rose-600 tracking-tight mb-2">
+                ¡Lo sabía! 😊❤️
+            </h2>
+            <p class="text-sm sm:text-base text-slate-700 max-w-md mx-auto mb-5">
+                Acabas de hacer a <strong>James Rios</strong> el desarrollador más feliz del mundo. ¡Prepárate para pasarla increíble!
+            </p>
+
+            <!-- Selector interactivo del plan para la cita -->
+            <div class="bg-rose-50/90 border border-rose-200 rounded-2xl p-4 mb-5 text-left">
+                <p class="text-xs font-bold uppercase tracking-wider text-rose-600 mb-2.5 text-center">
+                    ✨ Elige nuestro plan ideal para empezar ✨
+                </p>
+                <div id="datePlanOptions" class="grid grid-cols-2 gap-2 text-xs sm:text-sm">
+                    <button type="button" data-plan="Café, Postre y Charla ☕🍰"
+                        class="plan-option bg-rose-500 text-white font-semibold py-2.5 px-3 rounded-xl border border-rose-500 transition-all text-center shadow-sm">
+                        ☕ Café y Postre
+                    </button>
+                    <button type="button" data-plan="Cena Romántica 🍕🍝"
+                        class="plan-option bg-white hover:bg-rose-100 text-slate-700 font-semibold py-2.5 px-3 rounded-xl border border-rose-200 transition-all text-center">
+                        🍕 Cena Especial
+                    </button>
+                    <button type="button" data-plan="Ida al Cine y Palomitas 🍿🎬"
+                        class="plan-option bg-white hover:bg-rose-100 text-slate-700 font-semibold py-2.5 px-3 rounded-xl border border-rose-200 transition-all text-center">
+                        🍿 Cine y Palomitas
+                    </button>
+                    <button type="button" data-plan="Paseo al Atardecer 🌅🍦"
+                        class="plan-option bg-white hover:bg-rose-100 text-slate-700 font-semibold py-2.5 px-3 rounded-xl border border-rose-200 transition-all text-center">
+                        🌅 Paseo y Helado
+                    </button>
+                </div>
+            </div>
+
+            <!-- Resumen tipo "Ticket de Cita" en Modo Desarrollador -->
+            <div class="bg-slate-900 text-slate-200 rounded-2xl p-3.5 mb-5 text-left font-mono-code text-xs border border-slate-700">
+                <div class="flex justify-between items-center text-emerald-400 mb-1">
+                    <span>✔ ESTADO: CITA_CONFIRMADA</span>
+                    <span>ID #JR-2025</span>
+                </div>
+                <div class="text-slate-300">
+                    Anfitrión: <span class="text-pink-400 font-semibold">James Rios</span>
+                </div>
+                <div class="text-slate-300">
+                    Plan elegido: <span id="selectedPlanDisplay" class="text-amber-300 font-semibold">Café, Postre y Charla ☕🍰</span>
+                </div>
+            </div>
+
+            <!-- Botones de acción en la vista de celebración -->
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="copyTicketBtn" type="button"
+                    class="bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-bold py-3 px-6 rounded-xl shadow-md transition-all active:scale-95 text-sm sm:text-base flex items-center gap-2">
+                    <span>📋 Copiar respuesta para James</span>
+                </button>
+
+                <button id="resetAppBtn" type="button"
+                    class="bg-white hover:bg-rose-50 text-slate-600 font-semibold py-3 px-4 rounded-xl border border-rose-200 transition-all active:scale-95 text-sm">
+                    🔄 Repetir
+                </button>
+            </div>
+
+            <!-- Mensaje de confirmación cuando se copia al portapapeles -->
+            <p id="copyFeedbackMsg" class="text-xs font-semibold text-emerald-600 mt-3 hidden">
+                ¡Mensaje copiado al portapapeles! Ya puedes pegarlo y enviárselo a James ❤️
+            </p>
+        </section>
+
+    </main>
+
+    <!-- ==========================================================================
+         SECCIÓN 5: PIE DE PÁGINA CON CRÉDITOS DE JAMES RIOS
+         ========================================================================== -->
+    <footer class="w-full text-center py-3 z-20">
+        <p class="text-xs sm:text-sm text-slate-600 bg-white/75 backdrop-blur-sm inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full shadow-sm border border-rose-200/80">
+            <span>Desarrollado con</span>
+            <span class="text-rose-500 animate-heartbeat inline-block">❤️</span>
+            <span>por <strong class="text-slate-800">James Rios</strong></span>
+        </p>
+    </footer>
+
+    <!-- ==========================================================================
+         SECCIÓN 6: LÓGICA DE PROGRAMACIÓN EN JAVASCRIPT
+         Cada bloque está documentado para que puedas aprender y personalizarlo.
+         ========================================================================== -->
+    <script>
+        /**
+         * 1. VARIABLES DE CONFIGURACIÓN (¡Puedes personalizar estos textos fácilmente!)
+         */
+        const CONFIG = {
+            developerName: "James Rios",
+            // Frases que mostrará el botón "No" cada vez que intente escapar
+            noButtonPhrases: [
+                "¿Segura? 🥺",
+                "¡Piénsalo bien! 💭",
+                "Error 404: 'No' no existe 💻",
+                "¡El botón 'Sí' es más bonito! ✨",
+                "¡Intenta de nuevo! 🙈",
+                "¡Ese botón tiene un bug! 🐛",
+                "¡No te dejaré hacer clic! 🏃‍♂️💨",
+                "SyntaxError: Opción inválida ❤️",
+                "¡Mira qué grande está el 'Sí'! 👉",
+                "¡Dale una oportunidad a James! 🌹"
+            ],
+            // Mensajes que aparecerán en la consola de desarrollador cuando intenten presionar "No"
+            consoleWarnings: [
+                "Warning: Intento de clic en 'No' bloqueado por el firewall del corazón 🛡️",
+                "Info: Redirigiendo coordenadas del botón 'No'...",
+                "Error: La función rechazarCita() no está implementada en este servidor ❤️",
+                "Tip: Presiona '¡Sí, acepto!' para compilar la felicidad al 100% ✨",
+                "Alert: Incrementando el tamaño del botón 'Sí' automáticamente 📈"
+            ]
+        };
+
+        /**
+         * 2. ESTADO DE LA APLICACIÓN
+         * Guardamos cuántas veces escapó el botón "No", el tamaño del botón "Sí",
+         * si el Modo Desarrollador está activo y el plan elegido.
+         */
+        let state = {
+            noAttempts: 0,
+            yesScale: 1,
+            devMode: true,
+            soundEnabled: true,
+            selectedPlan: "Café, Postre y Charla ☕🍰",
+            confettiActive: false
+        };
+
+        /**
+         * 3. REFERENCIAS A ELEMENTOS DEL DOM (HTML)
+         */
+        const questionView = document.getElementById('questionView');
+        const celebrationView = document.getElementById('celebrationView');
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+        const attemptsCounterText = document.getElementById('attemptsCounterText');
+        const attemptsCount = document.getElementById('attemptsCount');
+        const consoleLogMessage = document.getElementById('consoleLogMessage');
+        const devTerminalBox = document.getElementById('devTerminalBox');
+        const toggleModeBtn = document.getElementById('toggleModeBtn');
+        const modeText = document.getElementById('modeText');
+        const modeIcon = document.getElementById('modeIcon');
+        const toggleSoundBtn = document.getElementById('toggleSoundBtn');
+        const soundIcon = document.getElementById('soundIcon');
+        const eyebrowsPleading = document.getElementById('eyebrowsPleading');
+        const mouthHappy = document.getElementById('mouthHappy');
+        const mouthPleading = document.getElementById('mouthPleading');
+        const selectedPlanDisplay = document.getElementById('selectedPlanDisplay');
+        const copyTicketBtn = document.getElementById('copyTicketBtn');
+        const copyFeedbackMsg = document.getElementById('copyFeedbackMsg');
+        const resetAppBtn = document.getElementById('resetAppBtn');
+
+        /**
+         * 4. SISTEMA DE SONIDO SINTETIZADO (Web Audio API)
+         * Genera tonos suaves y alegres directamente desde el código sin depender
+         * de archivos MP3 externos.
+         */
+        let audioCtx = null;
+
+        function playTone(type) {
+            if (!state.soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContext();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'dodge') {
+                    // Sonido corto y divertido cuando el botón "No" se escapa
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(580, now + 0.11);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.11);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                } else if (type === 'celebrate') {
+                    // Acorde alegre cuando presionan "¡Sí!"
+                    const notes = [523.25, 659.25, 783.99, 1046.50]; // Do, Mi, Sol, Do alto
+                    notes.forEach((freq, index) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + index * 0.09);
+                        gain.gain.setValueAtTime(0.12, now + index * 0.09);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.09 + 0.45);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + index * 0.09);
+                        osc.stop(now + index * 0.09 + 0.46);
+                    });
+                }
+            } catch (error) {
+                // Si el navegador bloquea el audio antes de interactuar, continuamos sin error
+                console.warn("Audio no disponible aún:", error);
+            }
+        }
+
+        /**
+         * 5. FUNCIÓN PRINCIPAL: HACER QUE EL BOTÓN "NO" ESCAPE
+         * Calcula una posición aleatoria segura dentro de la ventana para que el botón
+         * nunca se salga de la pantalla en celulares ni en computadoras.
+         */
+        function moveNoButton(event) {
+            if (event && event.type === 'touchstart') {
+                event.preventDefault(); // Evita que el toque alcance a hacer clic en móviles
+            }
+
+            state.noAttempts++;
+            playTone('dodge');
+
+            // 1. Mostramos y actualizamos el contador de intentos
+            attemptsCounterText.classList.remove('hidden');
+            attemptsCount.textContent = state.noAttempts;
+
+            // 2. Cambiamos el texto del botón "No" cíclicamente
+            const phraseIndex = (state.noAttempts - 1) % CONFIG.noButtonPhrases.length;
+            noBtn.textContent = CONFIG.noButtonPhrases[phraseIndex];
+
+            // 3. Actualizamos la consola del Modo Desarrollador
+            const logIndex = (state.noAttempts - 1) % CONFIG.consoleWarnings.length;
+            consoleLogMessage.textContent = CONFIG.consoleWarnings[logIndex];
+
+            // 4. Cambiamos la expresión del osito a "ojitos suplicantes"
+            eyebrowsPleading.classList.remove('hidden');
+            mouthHappy.classList.add('hidden');
+            mouthPleading.classList.remove('hidden');
+
+            // 5. Hacemos crecer el botón "¡Sí!" un poco más en cada intento (con límite máximo saludable)
+            state.yesScale = Math.min(1 + state.noAttempts * 0.12, 2.15);
+            yesBtn.style.transform = `scale(${state.yesScale})`;
+
+            // 6. Calculamos coordenadas seguras dentro de la pantalla (viewport)
+            const padding = 20; // Margen mínimo respecto a los bordes de la pantalla
+            const btnWidth = noBtn.offsetWidth || 130;
+            const btnHeight = noBtn.offsetHeight || 50;
+
+            const maxX = Math.max(padding, window.innerWidth - btnWidth - padding);
+            const maxY = Math.max(padding, window.innerHeight - btnHeight - padding);
+
+            // Posición aleatoria dentro del área segura
+            const randomX = Math.floor(Math.random() * (maxX - padding)) + padding;
+            const randomY = Math.floor(Math.random() * (maxY - padding)) + padding;
+
+            // Aplicamos posicionamiento fijo para que pueda moverse libremente por la pantalla
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = `${randomX}px`;
+            noBtn.style.top = `${randomY}px`;
+        }
+
+        /**
+         * 6. EVENTOS DEL BOTÓN "NO" Y DEL BOTÓN "¡SÍ!"
+         */
+        // En computadora: escapa apenas el cursor pasa por encima
+        noBtn.addEventListener('mouseenter', moveNoButton);
+        // En pantallas táctiles: escapa apenas el dedo intenta tocarlo
+        noBtn.addEventListener('touchstart', moveNoButton, { passive: false });
+        // Por seguridad, si alguien logra hacer clic con teclado o rapidez extrema, también escapa
+        noBtn.addEventListener('click', moveNoButton);
+
+        // Cuando el cursor se acerca al botón "¡Sí!", el osito vuelve a sonreír feliz
+        yesBtn.addEventListener('mouseenter', () => {
+            eyebrowsPleading.classList.add('hidden');
+            mouthHappy.classList.remove('hidden');
+            mouthPleading.classList.add('hidden');
+        });
+
+        // Acción al presionar "¡Sí, acepto!"
+        yesBtn.addEventListener('click', () => {
+            playTone('celebrate');
+            // Ocultamos el botón "No" por si estaba flotando en posición fixed
+            noBtn.classList.add('hidden');
+            // Ocultamos la vista de pregunta y mostramos la vista de celebración
+            questionView.classList.add('hidden');
+            celebrationView.classList.remove('hidden');
+            // Iniciamos la lluvia de confeti
+            startConfetti();
+        });
+
+        /**
+         * 7. INTERRUPTOR DE MODO DESARROLLADOR / MODO CLÁSICO Y SONIDO
+         */
+        toggleModeBtn.addEventListener('click', () => {
+            state.devMode = !state.devMode;
+            if (state.devMode) {
+                devTerminalBox.classList.remove('hidden');
+                modeText.textContent = "Modo Dev: ON";
+                modeIcon.textContent = "💻";
+                toggleModeBtn.className = "inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-pink-300 px-3.5 py-1.5 rounded-full shadow-sm text-xs sm:text-sm font-mono-code transition-all active:scale-95 border border-slate-700";
+            } else {
+                devTerminalBox.classList.add('hidden');
+                modeText.textContent = "Modo Clásico";
+                modeIcon.textContent = "❤️";
+                toggleModeBtn.className = "inline-flex items-center gap-1.5 bg-rose-500 hover:bg-rose-600 text-white px-3.5 py-1.5 rounded-full shadow-sm text-xs sm:text-sm font-semibold transition-all active:scale-95 border border-rose-400";
+            }
+        });
+
+        toggleSoundBtn.addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            soundIcon.textContent = state.soundEnabled ? "🔊" : "🔇";
+        });
+
+        /**
+         * 8. SELECCIÓN DE PLAN DE CITA Y COPIADO AL PORTAPAPELES
+         */
+        const planButtons = document.querySelectorAll('.plan-option');
+        planButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                // Actualizamos el estado con el plan seleccionado
+                state.selectedPlan = btn.getAttribute('data-plan');
+                selectedPlanDisplay.textContent = state.selectedPlan;
+
+                // Actualizamos los estilos visuales de los botones
+                planButtons.forEach((b) => {
+                    b.className = "plan-option bg-white hover:bg-rose-100 text-slate-700 font-semibold py-2.5 px-3 rounded-xl border border-rose-200 transition-all text-center";
+                });
+                btn.className = "plan-option bg-rose-500 text-white font-semibold py-2.5 px-3 rounded-xl border border-rose-500 transition-all text-center shadow-sm";
+            });
+        });
+
+        // Copiar ticket de confirmación para enviárselo a James Rios
+        copyTicketBtn.addEventListener('click', () => {
+            const messageToCopy = `¡Hola ${CONFIG.developerName}! 💖 Dije que ¡SÍ! a tu invitación interactiva. Mi plan favorito para nuestra cita es: ${state.selectedPlan}. ✨`;
+
+            // Usamos un elemento textarea temporal para máxima compatibilidad en cualquier navegador
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = messageToCopy;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand('copy');
+                copyFeedbackMsg.classList.remove('hidden');
+                setTimeout(() => {
+                    copyFeedbackMsg.classList.add('hidden');
+                }, 4000);
+            } catch (err) {
+                console.error("No se pudo copiar automáticamente:", err);
+            }
+            document.body.removeChild(tempTextArea);
+        });
+
+        // Botón para reiniciar la experiencia desde el principio
+        resetAppBtn.addEventListener('click', () => {
+            state.noAttempts = 0;
+            state.yesScale = 1;
+            yesBtn.style.transform = 'scale(1)';
+
+            // Restauramos el botón "No" a su lugar original
+            noBtn.classList.remove('hidden');
+            noBtn.style.position = 'static';
+            noBtn.textContent = 'No 😢';
+
+            // Restauramos textos y expresiones
+            attemptsCounterText.classList.add('hidden');
+            consoleLogMessage.textContent = "Esperando confirmación de la persona más especial...";
+            eyebrowsPleading.classList.add('hidden');
+            mouthHappy.classList.remove('hidden');
+            mouthPleading.classList.add('hidden');
+
+            // Detenemos el confeti y volvemos a la vista principal
+            stopConfetti();
+            celebrationView.classList.add('hidden');
+            questionView.classList.remove('hidden');
+        });
+
+        /**
+         * 9. GENERADOR DE CORAZONES Y SÍMBOLOS DE CÓDIGO EN EL FONDO
+         */
+        function createBackgroundParticles() {
+            const container = document.getElementById('particlesContainer');
+            const symbols = ['❤️', '💖', '✨', '</>', '{❤️}', '💕', '🌸'];
+            const particleCount = 18;
+
+            for (let i = 0; i < particleCount; i++) {
+                const span = document.createElement('span');
+                span.className = 'bg-particle select-none';
+                span.textContent = symbols[i % symbols.length];
+
+                // Posición horizontal, tamaño y velocidad aleatorios
+                const leftPos = Math.random() * 96;
+                const duration = 9 + Math.random() * 10;
+                const delay = Math.random() * 8;
+                const fontSize = 14 + Math.floor(Math.random() * 14);
+
+                span.style.left = `${leftPos}vw`;
+                span.style.fontSize = `${fontSize}px`;
+                span.style.animationDuration = `${duration}s`;
+                span.style.animationDelay = `-${delay}s`;
+
+                container.appendChild(span);
+            }
+        }
+
+        /**
+         * 10. SISTEMA DE LLUVIA DE CONFETI EN CANVAS
+         */
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        let confettiPieces = [];
+        let animationFrameId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function startConfetti() {
+            resizeCanvas();
+            state.confettiActive = true;
+            confettiPieces = [];
+            const colors = ['#f43f5e', '#ec4899', '#fb7185', '#fbbf24', '#34d399', '#a855f7'];
+
+            for (let i = 0; i < 95; i++) {
+                confettiPieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    size: 6 + Math.random() * 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: 2.2 + Math.random() * 3.5,
+                    speedX: (Math.random() - 0.5) * 2.5,
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 8
+                });
+            }
+
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            if (!state.confettiActive) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            confettiPieces.forEach((p) => {
+                p.y += p.speedY;
+                p.x += p.speedX;
+                p.rotation += p.rotationSpeed;
+
+                if (p.y > canvas.height) {
+                    p.y = -15;
+                    p.x = Math.random() * canvas.width;
+                }
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rotation * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+                ctx.restore();
+            });
+
+            animationFrameId = requestAnimationFrame(animateConfetti);
+        }
+
+        function stopConfetti() {
+            state.confettiActive = false;
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Inicializamos las partículas al cargar la ventana
+        window.onload = function () {
+            createBackgroundParticles();
+            resizeCanvas();
+        };
+    </script>
+</body>
+</html>
