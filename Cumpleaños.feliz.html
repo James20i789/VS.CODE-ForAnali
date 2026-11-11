@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Feliz cumpleaños, Analí 🤍</title>
+<link rel="icon" href="data:," />
+
+<!-- Tipografías: mejora visual opcional. Si no hay conexión, se usan las
+     alternativas del sistema definidas en --font-heading / --font-body,
+     así que el funcionamiento nunca depende de esta carga. -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link
+  href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Poppins:wght@300;400;500;600&display=swap"
+  rel="stylesheet"
+/>
+
+<style>
+  /* ============================================================
+     1. TOKENS DE DISEÑO
+     ============================================================ */
+  :root {
+    --crema: #fbf4ec;
+    --crema-profundo: #f1e3d2;
+    --beige: #efe3d3;
+    --rosa: #e3c2c2;
+    --rosa-profundo: #b97d7d;
+    --blanco-calido: #fffaf4;
+    --dorado: #b8903f;
+    --dorado-suave: #e7d3a3;
+    --texto: #4a3b38;
+    --texto-suave: #8a746f;
+
+    --font-heading: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --font-body: "Poppins", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+    --sombra-suave: 0 20px 60px rgba(90, 60, 50, 0.12);
+    --ease-suave: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* ============================================================
+     2. RESET BÁSICO
+     ============================================================ */
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    font-family: var(--font-body);
+    font-weight: 300;
+    color: var(--texto);
+    background:
+      radial-gradient(circle at 15% 12%, var(--rosa) 0%, transparent 42%),
+      radial-gradient(circle at 85% 0%, var(--dorado-suave) 0%, transparent 38%),
+      radial-gradient(circle at 50% 100%, var(--beige) 0%, transparent 55%),
+      linear-gradient(180deg, var(--crema) 0%, var(--crema-profundo) 100%);
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--dorado);
+    outline-offset: 4px;
+  }
+
+  /* ============================================================
+     3. CAPAS DECORATIVAS DE AMBIENTE (pétalos / destellos)
+     ============================================================ */
+  #capa-petalos,
+  #capa-destellos,
+  #capa-confeti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 2;
+  }
+
+  .petalo {
+    position: absolute;
+    top: -8vh;
+    font-size: 1.1rem;
+    opacity: 0;
+    will-change: transform, opacity;
+    animation: caerPetalo linear forwards;
+    filter: saturate(0.85);
+  }
+
+  @keyframes caerPetalo {
+    0% {
+      transform: translateY(0) translateX(0) rotate(0deg);
+      opacity: 0;
+    }
+    8% {
+      opacity: 0.8;
+    }
+    92% {
+      opacity: 0.6;
+    }
+    100% {
+      transform: translateY(112vh) translateX(var(--deriva, 40px)) rotate(240deg);
+      opacity: 0;
+    }
+  }
+
+  .destello {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--dorado-suave);
+    box-shadow: 0 0 6px 1px rgba(184, 144, 63, 0.55);
+    opacity: 0.25;
+    animation: titilar 3.6s ease-in-out infinite;
+  }
+
+  @keyframes titilar {
+    0%,
+    100% {
+      opacity: 0.15;
+      transform: scale(0.7);
+    }
+    50% {
+      opacity: 0.85;
+      transform: scale(1.3);
+    }
+  }
+
+  .confeti-pieza {
+    position: absolute;
+    top: -5vh;
+    width: 7px;
+    height: 12px;
+    opacity: 0.95;
+    animation: caerConfeti linear forwards;
+  }
+
+  @keyframes caerConfeti {
+    0% {
+      transform: translateY(0) rotate(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(105vh) rotate(480deg);
+      opacity: 0;
+    }
+  }
+
+  /* ============================================================
+     4. ESTRUCTURA DE PANTALLAS
+     ============================================================ */
+  .pantalla {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6vh 6vw;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.9s var(--ease-suave);
+    z-index: 3;
+  }
+
+  .pantalla--visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .corazon-discreto {
+    color: var(--rosa-profundo);
+    opacity: 0.75;
+  }
+
+  /* ---------- Pantalla de bienvenida ---------- */
+  #pantalla-inicio {
+    text-align: center;
+  }
+
+  .inicio__flor {
+    font-size: 1.6rem;
+    margin-bottom: 1.1rem;
+    opacity: 0.8;
+  }
+
+  .inicio__nombre {
+    font-family: var(--font-heading);
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(2.6rem, 9vw, 4.6rem);
+    letter-spacing: 0.02em;
+    color: var(--texto);
+    line-height: 1.05;
+  }
+
+  .inicio__raya {
+    width: 54px;
+    height: 1px;
+    margin: 1.3rem auto;
+    background: linear-gradient(90deg, transparent, var(--dorado), transparent);
+  }
+
+  .inicio__frase {
+    max-width: 30ch;
+    margin: 0 auto 2.6rem;
+    font-size: clamp(0.98rem, 2.2vw, 1.15rem);
+    color: var(--texto-suave);
+    line-height: 1.6;
+  }
+
+  .boton {
+    position: relative;
+    padding: 0.95rem 2.2rem;
+    font-size: 0.98rem;
+    font-weight: 500;
+    color: var(--texto);
+    background: var(--blanco-calido);
+    border: 1px solid var(--dorado-suave);
+    border-radius: 999px;
+    box-shadow: var(--sombra-suave);
+    transition: transform 0.45s var(--ease-suave), box-shadow 0.45s var(--ease-suave),
+      border-color 0.45s var(--ease-suave);
+  }
+
+  .boton:hover {
+    transform: translateY(-2px);
+    border-color: var(--dorado);
+    box-shadow: 0 24px 60px rgba(184, 144, 63, 0.22);
+  }
+
+  .boton:active {
+    transform: translateY(0);
+  }
+
+  /* ---------- Pantalla de la carta ---------- */
+  #pantalla-carta {
+    gap: 0;
+  }
+
+  /* Sobre */
+  .sobre-contenedor {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.4rem;
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .sobre-contenedor--oculto {
+    opacity: 0;
+    transform: scale(0.94);
+    pointer-events: none;
+    position: absolute;
+  }
+
+  .sobre {
+    position: relative;
+    width: min(66vw, 230px);
+    aspect-ratio: 3 / 2;
+  }
+
+  .sobre__cuerpo {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, var(--blanco-calido), var(--beige));
+    border: 1px solid var(--dorado-suave);
+    border-radius: 6px;
+    box-shadow: var(--sombra-suave);
+  }
+
+  .sobre__solapa {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 56%;
+    background: linear-gradient(160deg, var(--rosa), var(--dorado-suave));
+    clip-path: polygon(0 0, 100% 0, 50% 94%);
+    transform-origin: top center;
+    border-radius: 6px 6px 0 0;
+    transition: transform 1.15s cubic-bezier(0.6, -0.15, 0.3, 1.25),
+      opacity 0.6s ease 0.55s;
+  }
+
+  .sobre__sello {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.3rem;
+    z-index: 2;
+    transition: opacity 0.5s ease;
+  }
+
+  .sobre--abierto .sobre__solapa {
+    transform: rotateX(178deg);
+    opacity: 0;
+  }
+
+  .sobre--abierto .sobre__sello {
+    opacity: 0;
+  }
+
+  .sobre__pista {
+    font-size: 0.86rem;
+    letter-spacing: 0.04em;
+    color: var(--texto-suave);
+    font-style: italic;
+  }
+
+  /* Carta */
+  .carta {
+    width: min(90vw, 560px);
+    max-height: 82vh;
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+    pointer-events: none;
+    transition: opacity 0.9s var(--ease-suave), transform 0.9s var(--ease-suave);
+  }
+
+  .carta--visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  .carta__marco {
+    background: var(--blanco-calido);
+    border: 1px solid var(--dorado-suave);
+    border-radius: 14px;
+    box-shadow: var(--sombra-suave);
+    padding: clamp(1.6rem, 4vw, 2.8rem) clamp(1.4rem, 5vw, 3rem);
+    max-height: 82vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--dorado-suave) transparent;
+  }
+
+  .carta__marco::-webkit-scrollbar {
+    width: 6px;
+  }
+  .carta__marco::-webkit-scrollbar-thumb {
+    background: var(--dorado-suave);
+    border-radius: 6px;
+  }
+
+  .carta__fecha {
+    text-align: center;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    color: var(--dorado);
+    font-weight: 500;
+  }
+
+  .carta__nombre {
+    text-align: center;
+    font-family: var(--font-heading);
+    font-style: italic;
+    font-size: clamp(2rem, 6vw, 2.8rem);
+    margin-top: 0.35rem;
+  }
+
+  .carta__divisor {
+    width: 70px;
+    height: 1px;
+    margin: 1.4rem auto 1.7rem;
+    background: linear-gradient(90deg, transparent, var(--rosa-profundo), transparent);
+  }
+
+  .carta__cuerpo {
+    max-width: 62ch;
+    margin: 0 auto;
+    font-size: clamp(0.96rem, 2vw, 1.03rem);
+    line-height: 1.85;
+    color: var(--texto);
+  }
+
+  .texto-aparece {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.9s ease, transform 0.9s ease;
+    margin-bottom: 1.15rem;
+  }
+
+  .texto-aparece.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .carta__separador {
+    text-align: center;
+    color: var(--rosa-profundo);
+    opacity: 0.6;
+    font-size: 0.95rem;
+    letter-spacing: 0.4em;
+    margin: 1.4rem 0;
+  }
+
+  .carta__dedicatoria {
+    text-align: center;
+    font-style: italic;
+    color: var(--texto-suave);
+    font-size: 0.92rem;
+    margin-top: 1.6rem;
+  }
+
+  .carta__pie {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.8rem;
+  }
+
+  .boton--abrazo {
+    transition: transform 0.4s var(--ease-suave), box-shadow 0.4s var(--ease-suave);
+  }
+
+  .boton--abrazo.pulso {
+    animation: pulsoAbrazo 0.85s var(--ease-suave);
+  }
+
+  @keyframes pulsoAbrazo {
+    0% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(1.06);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .carta__cierre {
+    font-family: var(--font-heading);
+    font-style: italic;
+    font-size: 1.05rem;
+    color: var(--rosa-profundo);
+    text-align: center;
+  }
+
+  .corazon-flotante {
+    position: absolute;
+    font-size: 0.9rem;
+    opacity: 0.9;
+    animation: flotarCorazon 1.6s ease-out forwards;
+    pointer-events: none;
+  }
+
+  @keyframes flotarCorazon {
+    0% {
+      transform: translateY(0) scale(0.8);
+      opacity: 0.9;
+    }
+    100% {
+      transform: translateY(-90px) scale(1.05);
+      opacity: 0;
+    }
+  }
+
+  /* ============================================================
+     5. RESPONSIVE
+     ============================================================ */
+  @media (max-width: 480px) {
+    .carta__marco {
+      padding: 1.4rem 1.2rem;
+      border-radius: 10px;
+    }
+    .carta__cuerpo {
+      line-height: 1.75;
+    }
+  }
+
+  @media (min-width: 900px) {
+    .carta {
+      width: 620px;
+    }
+  }
+
+  /* ============================================================
+     6. ACCESIBILIDAD: MOVIMIENTO REDUCIDO
+     ============================================================ */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    .petalo,
+    .destello,
+    .confeti-pieza,
+    .corazon-flotante {
+      display: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <!-- Capas decorativas de ambiente -->
+  <div id="capa-petalos" aria-hidden="true"></div>
+  <div id="capa-destellos" aria-hidden="true"></div>
+  <div id="capa-confeti" aria-hidden="true"></div>
+
+  <!-- ============================================================
+       PANTALLA 1: BIENVENIDA
+       ============================================================ -->
+  <main id="pantalla-inicio" class="pantalla pantalla--visible">
+    <p class="inicio__flor" aria-hidden="true">🌸</p>
+    <h1 class="inicio__nombre">Analí</h1>
+    <div class="inicio__raya" aria-hidden="true"></div>
+    <p class="inicio__frase">
+      Hoy es un día especial, porque celebramos tu vida.
+    </p>
+    <button class="boton" id="boton-inicio" type="button">
+      Tengo algo para ti
+    </button>
+  </main>
+
+  <!-- ============================================================
+       PANTALLA 2: SOBRE + CARTA
+       ============================================================ -->
+  <section id="pantalla-carta" class="pantalla">
+    <!-- Sobre -->
+    <div class="sobre-contenedor" id="sobre-contenedor">
+      <div class="sobre" id="sobre">
+        <div class="sobre__cuerpo"></div>
+        <div class="sobre__solapa"></div>
+        <span class="sobre__sello" aria-hidden="true">🪬</span>
+      </div>
+      <p class="sobre__pista">Ábreme con cariño…</p>
+    </div>
+
+    <!-- Carta -->
+    <div class="carta" id="carta">
+      <div class="carta__marco" id="carta-marco">
+        <p class="carta__fecha">11 DE NOVIEMBRE</p>
+        <h2 class="carta__nombre">Analí</h2>
+        <div class="carta__divisor" aria-hidden="true"></div>
+
+        <div class="carta__cuerpo">
+          <p class="texto-aparece">
+            ¡Holi, holi, boli, camarón con coli! Jajajaja. Llegó tu día, Analí.
+            Espero que lo disfrutes muchísimo y que tengas muchos motivos para
+            sonreír hoy.
+            <span class="corazon-discreto" aria-hidden="true">🤍</span>
+          </p>
+
+          <p class="texto-aparece">
+            Que este nuevo año de vida venga acompañado de mucha salud,
+            tranquilidad, alegrías y oportunidades bonitas. Que Dios cuide de
+            ti y de tu familia, y te permita seguir alcanzando cada uno de tus
+            propósitos.
+          </p>
+
+          <div class="carta__separador" aria-hidden="true">∘ ❀ ∘</div>
+
+          <p class="texto-aparece">
+            Quiero que sepas que estos cinco meses han sido muy especiales
+            para mí. Tu compañía ha significado bastante; he disfrutado
+            conocerte, compartir momentos contigo y, de alguna manera,
+            también me has ayudado a desenvolverme con mayor confianza en
+            distintos aspectos de mi vida. Me alegra tenerte presente y
+            seguir descubriendo la buena persona que eres: dedicada,
+            inteligente, protectora y con un cariño enorme por los tuyos.
+          </p>
+
+          <p class="texto-aparece">
+            También reconozco que quizá en algunos momentos me adelanté con
+            ciertas decisiones o no encontré la mejor manera de expresar lo
+            que sentía. Si alguna de mis acciones o palabras te hizo sentir
+            incómoda o te dejó una impresión distinta de mis intenciones, te
+            pido disculpas. Siempre he procurado acercarme a ti con respeto y
+            sinceridad, desde el aprecio genuino y el cariño que te tengo.
+          </p>
+
+          <div class="carta__separador" aria-hidden="true">∘ ❀ ∘</div>
+
+          <p class="texto-aparece">
+            Espero que nunca pierdas de vista lo valiosa que eres y las
+            cualidades que te hacen especial. Mereces estar rodeada de
+            personas que sepan respetarte, cuidarte y valorar tu forma de
+            ser, así como corresponder con sinceridad al cariño y la
+            consideración que brindas a los demás.
+          </p>
+
+          <p class="texto-aparece">
+            Disfruta mucho tu día, señorita. Me alegra coincidir contigo en
+            esta etapa de mi vida y poder acompañarte, aunque sea con
+            pequeños detalles, en momentos importantes como este. Te mando un
+            fuerte abrazo y un beso. ¡Que tengas un día muy bonito!
+            <span class="corazon-discreto" aria-hidden="true">🤍</span>
+          </p>
+        </div>
+
+        <p class="carta__dedicatoria">
+          Un detalle hecho con cariño, especialmente para ti.
+        </p>
+
+        <div class="carta__pie">
+          <button class="boton boton--abrazo" id="boton-abrazo" type="button">
+            Un abrazo hasta donde estés 🤍
+          </button>
+          <p class="carta__cierre">
+            Que nunca te falten motivos para sonreír
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ----------------------------------------------------------
+         Utilidades
+         ---------------------------------------------------------- */
+      var prefiereMenosMovimiento = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+
+      function aleatorio(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      /* ----------------------------------------------------------
+         Referencias a elementos
+         ---------------------------------------------------------- */
+      var pantallaInicio = document.getElementById("pantalla-inicio");
+      var pantallaCarta = document.getElementById("pantalla-carta");
+      var botonInicio = document.getElementById("boton-inicio");
+      var sobreContenedor = document.getElementById("sobre-contenedor");
+      var sobre = document.getElementById("sobre");
+      var carta = document.getElementById("carta");
+      var cartaMarco = document.getElementById("carta-marco");
+      var botonAbrazo = document.getElementById("boton-abrazo");
+      var capaPetalos = document.getElementById("capa-petalos");
+      var capaDestellos = document.getElementById("capa-destellos");
+      var capaConfeti = document.getElementById("capa-confeti");
+
+      /* ----------------------------------------------------------
+         Pétalos: ambiente continuo y discreto
+         ---------------------------------------------------------- */
+      var simbolosPetalo = ["🌸", "🌼", "❀"];
+      var petalosActivos = 0;
+      var MAX_PETALOS = 14;
+
+      function crearPetalo() {
+        if (prefiereMenosMovimiento || petalosActivos >= MAX_PETALOS) return;
+        var petalo = document.createElement("span");
+        petalo.className = "petalo";
+        petalo.textContent =
+          simbolosPetalo[Math.floor(Math.random() * simbolosPetalo.length)];
+        petalo.style.left = aleatorio(2, 96) + "vw";
+        petalo.style.setProperty("--deriva", aleatorio(-60, 60) + "px");
+        var duracion = aleatorio(9, 15);
+        petalo.style.animationDuration = duracion + "s";
+        petalo.style.fontSize = aleatorio(0.8, 1.4) + "rem";
+        capaPetalos.appendChild(petalo);
+        petalosActivos++;
+        setTimeout(function () {
+          petalo.remove();
+          petalosActivos--;
+        }, duracion * 1000 + 200);
+      }
+
+      if (!prefiereMenosMovimiento) {
+        for (var i = 0; i < 5; i++) {
+          setTimeout(crearPetalo, i * 700);
+        }
+        setInterval(crearPetalo, 1600);
+      }
+
+      /* ----------------------------------------------------------
+         Destellos: puntos de luz fijos que titilan
+         ---------------------------------------------------------- */
+      function crearDestellos(cantidad) {
+        if (prefiereMenosMovimiento) return;
+        for (var i = 0; i < cantidad; i++) {
+          var destello = document.createElement("span");
+          destello.className = "destello";
+          destello.style.left = aleatorio(4, 96) + "vw";
+          destello.style.top = aleatorio(4, 96) + "vh";
+          destello.style.animationDelay = aleatorio(0, 3.5) + "s";
+          capaDestellos.appendChild(destello);
+        }
+      }
+      crearDestellos(16);
+
+      /* ----------------------------------------------------------
+         Confeti: ráfaga puntual al abrir la carta
+         ---------------------------------------------------------- */
+      var coloresConfeti = [
+        "#e3c2c2",
+        "#b8903f",
+        "#efe3d3",
+        "#fffaf4",
+        "#b97d7d"
+      ];
+
+      function lanzarConfeti(cantidad) {
+        if (prefiereMenosMovimiento) return;
+        for (var i = 0; i < cantidad; i++) {
+          var pieza = document.createElement("span");
+          pieza.className = "confeti-pieza";
+          pieza.style.left = aleatorio(5, 95) + "vw";
+          pieza.style.background =
+            coloresConfeti[Math.floor(Math.random() * coloresConfeti.length)];
+          pieza.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+          var duracion = aleatorio(2.4, 4.2);
+          pieza.style.animationDuration = duracion + "s";
+          capaConfeti.appendChild(pieza);
+          (function (el, d) {
+            setTimeout(function () {
+              el.remove();
+            }, d * 1000 + 100);
+          })(pieza, duracion);
+        }
+      }
+
+      /* ----------------------------------------------------------
+         Corazones flotantes al presionar "Un abrazo hasta donde estés"
+         ---------------------------------------------------------- */
+      function lanzarCorazones(origenBoton, cantidad) {
+        var rect = origenBoton.getBoundingClientRect();
+        for (var i = 0; i < cantidad; i++) {
+          var corazon = document.createElement("span");
+          corazon.className = "corazon-flotante";
+          corazon.textContent = Math.random() > 0.5 ? "🤍" : "🪻";
+          corazon.style.left = rect.left + aleatorio(0, rect.width) + "px";
+          corazon.style.top = rect.top + "px";
+          if (prefiereMenosMovimiento) {
+            corazon.style.animation = "none";
+            corazon.style.opacity = "0.9";
+            setTimeout(function (el) {
+              return function () {
+                el.remove();
+              };
+            }(corazon), 900);
+          } else {
+            setTimeout(function (el) {
+              return function () {
+                el.remove();
+              };
+            }(corazon), 1700);
+          }
+          document.body.appendChild(corazon);
+        }
+      }
+
+      /* ----------------------------------------------------------
+         Aparición progresiva del texto de la carta al hacer scroll
+         ---------------------------------------------------------- */
+      var parrafos = document.querySelectorAll(".texto-aparece");
+
+      if ("IntersectionObserver" in window) {
+        var observador = new IntersectionObserver(
+          function (entradas) {
+            entradas.forEach(function (entrada) {
+              if (entrada.isIntersecting) {
+                entrada.target.classList.add("visible");
+                observador.unobserve(entrada.target);
+              }
+            });
+          },
+          { root: cartaMarco, threshold: 0.2 }
+        );
+        parrafos.forEach(function (p) {
+          observador.observe(p);
+        });
+      } else {
+        parrafos.forEach(function (p) {
+          p.classList.add("visible");
+        });
+      }
+
+      /* ----------------------------------------------------------
+         Flujo principal: bienvenida -> sobre -> carta
+         ---------------------------------------------------------- */
+      botonInicio.addEventListener("click", function () {
+        pantallaInicio.classList.remove("pantalla--visible");
+        pantallaCarta.classList.add("pantalla--visible");
+
+        var esperaApertura = prefiereMenosMovimiento ? 150 : 600;
+        var esperaRevelado = prefiereMenosMovimiento ? 350 : 1700;
+
+        setTimeout(function () {
+          sobre.classList.add("sobre--abierto");
+          lanzarConfeti(46);
+        }, esperaApertura);
+
+        setTimeout(function () {
+          sobreContenedor.classList.add("sobre-contenedor--oculto");
+          carta.classList.add("carta--visible");
+        }, esperaRevelado);
+      });
+
+      botonAbrazo.addEventListener("click", function () {
+        botonAbrazo.classList.remove("pulso");
+        void botonAbrazo.offsetWidth; // reinicia la animación si se pulsa varias veces
+        botonAbrazo.classList.add("pulso");
+        lanzarCorazones(botonAbrazo, 10);
+      });
+    })();
+  </script>
+</body>
+</html>
