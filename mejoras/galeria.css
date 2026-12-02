@@ -1,0 +1,35 @@
+.photo-trigger {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  border-radius: 3px;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+#photo-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(92vw, 56rem);
+  max-height: 94vh;
+  border: 1px solid var(--sky);
+  border-radius: .75rem;
+  padding: 1rem;
+  color: var(--white);
+  background: var(--deep);
+  text-align: center;
+}
+
+#photo-dialog::backdrop { background: rgb(5 12 28 / 88%); }
+#photo-dialog img { display: block; max-width: 100%; max-height: 68vh; margin: .8rem auto; }
+#photo-dialog button {
+  padding: .4rem .8rem;
+  color: var(--white);
+  background: var(--deep2);
+  border: 1px solid var(--sky);
+  border-radius: .4rem;
+  cursor: pointer;
+}

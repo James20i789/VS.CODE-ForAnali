@@ -1,0 +1,15 @@
+{
+  "name": "vs-code-foranali",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/publicar.mjs",
+    "test": "playwright test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "tailwindcss": "3.4.19"
+  }
+}

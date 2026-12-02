@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid #9f1239;
+  outline-offset: 4px;
+}
+
+.plan-option[aria-pressed="true"] {
+  background: #9f1239;
+  border-color: #9f1239;
+  color: #fff;
+}
+
+.answer-copy {
+  display: block;
+  text-align: left;
+  margin-top: 1rem;
+  user-select: text;
+}
+
+.answer-copy textarea {
+  display: block;
+  width: 100%;
+  margin-top: .3rem;
+  padding: .5rem;
+  border: 1px solid #9f1239;
+  border-radius: .5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
