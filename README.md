@@ -16,13 +16,22 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
 
 Abre [el catálogo local](http://127.0.0.1:3000/). GitHub Actions genera el artefacto `sitio-estatico` tras verificar el sitio en la rama `main`. [Ejecuciones](https://github.com/James20i789/VS.CODE-ForAnali/actions/workflows/sitio.yml) · [Revisión técnica](docs/revision.md)
 
-## Hecho por
+## AUTOR DE ESTE REPOSITORIO
 
-<a href="https://github.com/James20i789"><img src="https://avatars.githubusercontent.com/u/197356014?v=4" width="64" height="64" alt="Avatar de James Rios"></a>
+## AUTOR DEL REPOSITORIO
 
-© 2026 **James Rios** · [@James20i789 en GitHub](https://github.com/James20i789)
+<table>
+  <tr>
+    <td align="center" valign="middle" width="120">
+      <a href="https://github.com/James20i789"><img src="https://avatars.githubusercontent.com/u/197356014?v=4" width="92" height="92" alt="Avatar de James Rios"></a>
+    </td>
+    <td valign="middle">
+      <strong><code> JamesRios</code></strong><br>
+     Programador en formación <strong> | Desarrollo de código de animación. Código + práctica + cariño. </strong>.
+      <br><br>
+      <a href="https://github.com/James20i789">@James20i789</a> · <a href="https://www.instagram.com/jamechouu.rs__/">Instagram</a> · <a href="https://web.facebook.com/james.alfredo.3979489/">Facebook</a>
+    </td>
+  </tr>
+</table>
 
-Programador en proceso de formación y autor de este repositorio de código de animación.
-Código + práctica + cariño 
-
-[Instagram](https://www.instagram.com/jamechouu.rs__/) · [Facebook](https://web.facebook.com/james.alfredo.3979489/)
+<sub>© 2026 James Rios</sub>
