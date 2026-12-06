@@ -35,3 +35,11 @@ Abre [el catálogo local](http://127.0.0.1:3000/). GitHub Actions genera el arte
 </table>
 
 <sub>© 2026 James Rios</sub>
+
+---
+
+<div align="center">
+
+⭐ Si este proyecto te resulta útil, no olvides dejar una estrella en el repositorio.
+
+</div>
